@@ -1,1 +1,151 @@
+# 🔥 Hello World Lint
+
+A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detection and Explanation
+
 [![Open in Visual Studio Code](https://classroom.github.com/assets/open-in-vscode-718a45dd9cf7e7f842a935f5ebbe5719a5e09af4491e668f4dbf3b35d5cca122.svg)](https://classroom.github.com/online_ide?assignment_repo_id=15177175&assignment_repo_type=AssignmentRepo)
+
+&nbsp;
+
+# 🚀 Quick Start
+
+### Frontend (VS Code Extension) Setup:
+
+1. Install Node.js:
+
+   Ensure you have `Node.js v22.3.0` installed on your system. You can download and install it from VS Code official website(https://nodejs.org).
+
+   (Rocommends) You can follow the instruction in this video (https://youtu.be/S8ovFOnB4Sg?si=z2t5tB7iquSPYsNn). Thw NVM is a better option for switching different node version. Would be a big help to avoid potenial npm install errors.
+
+2. Navigate to the VS Code Extension Directory:
+
+   ```
+   cd frontend
+   ```
+
+   ```
+   code .
+   ```
+
+3. Install Dependencies:
+
+   ```
+   npm install
+   ```
+
+4. Develop Your Extension:
+
+   Edit src/extension.ts to set up the VS Code extension API and commands.
+
+5. Run and Debug Your Extension:
+
+   - Press `F5` (Mac OS: `fn + F5`) to open a new VS Code window with your extension loaded.
+   - Run the `Hello World` command from the Command Palette `Ctrl + Shift + P` (Mac OS: `Command + Shift + P`) in the new window
+   - Output will result in a VS Code Information Message (default): Hello World
+   - You can play around by changing stuffs inside src/extension.ts:
+
+&nbsp;
+
+### Backend Setup:
+
+1. Install Python:
+
+   Ensure you have `Python 3.12.4` installed. You can download and install it from Python official website(https://www.python.org/).
+
+   (Rocommends) Using `Anaconda Navigator` instead. You can download and install it from (https://www.anaconda.com/products/navigator).
+
+2. Set Up a Virtual Environment:
+
+   - Ensure you are in `Python 3.12.4` enviroment. Run following command to check:
+     ```
+     python --version
+     ```
+   - Navigate to the backend Directory:
+     ```
+     cd backend
+     ```
+   - Create a virtual environment:
+     ```
+     python -m venv venv
+     ```
+   - Activate the virtual environment:
+     ```
+     .\venv\Scripts\activate    # Windows
+     ```
+     ```
+     source venv/bin/activate   # macOS/Linux
+     ```
+
+3. Install Necessary Libraries:
+
+   3.1. Run this command to install required packages.
+
+   ```
+   pip install -r requirements.txt
+   ```
+
+   3.2. In case you need to install any new package to the project.
+   For example, install opencv-python in your local virtual environment. Run this command in your terminal:
+
+   ```
+   pip install opencv-python
+   ```
+
+   3.3. Then run this command to freeze all virtual environment installed packages:
+
+   ```
+   pip freeze > requirements.txt
+   ```
+
+   Then use the Git tool to commit and push your requirements.txt to our GitHub Repo. So everyone can share the up-to-date packages.
+
+   3.4. Repeat `3.1.` to keep all your Python packages up to date in your local virtual environment.
+
+&nbsp;
+
+# 👻Git Sample Usage:
+
+Step 1. Syncing all remote branch
+
+```
+git fetch --all
+```
+
+Step 2. (❗️Note: Always run this command before coding on your branch) Pull updated source code from remote branch MAIN and merge it with your branch code
+
+```
+git pull origin main
+```
+
+Step 3. Create your new branch
+
+```
+git checkout -b YourBranch
+```
+
+Step 4. Add all locally changed files ready for commit
+
+```
+git add .
+```
+
+Step 5. Save all changed files as a checkpoint ready for push
+
+```
+git commit -m 'feature: add a new feature to prototypical model'
+```
+
+Step 6. Push these changed files to a remote repository at YourBranch
+
+```
+git push
+```
+
+If you encounter a message 'fatal: The current branch YourBranch has no upstream branch.', you can run the following command
+
+```
+git push -set-upstream YourBranch
+```
+
+Step 7. Go to our GitHub Repo and create a Pull Request. If you reviewed your code and it had no conflict with the 'main' branch, then you can merge it into 'main'.
+
+##### ⚠️Important note: Repeat Step 1 and Step 2 if you have been inactive in the project for a while, or your branch is way out to date.
