@@ -16,6 +16,10 @@
       {
         "command": "hello-world-lint.helloWorld",
         "title": "Hello World"
+      },
+      {
+        "command": "highlight",
+        "title": "Show highlight"
       }
     ]
   },
