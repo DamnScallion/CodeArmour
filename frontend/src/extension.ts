@@ -9,7 +9,8 @@ export function activate(context: vscode.ExtensionContext) {
 	// Use the console to output diagnostic information (console.log) and errors (console.error)
 	// This line of code will only be executed once when your extension is activated
 	console.log('Congratulations, your extension "hello-world-lint" is now active!');
-    let activeEditor = vscode.window.activeTextEditor;
+
+	// Defining a text decoration style
     let decoration = vscode.window.createTextEditorDecorationType({
         borderWidth: '1px',
         borderStyle: 'solid',
@@ -23,7 +24,9 @@ export function activate(context: vscode.ExtensionContext) {
         }
     });
 
+	// Updates decoration on the error code. For now this is whatever is matching regEx. To be updated 
     function updateDecorations() {
+		const activeEditor = vscode.window.activeTextEditor;
         if (!activeEditor) {
             return;
         }
@@ -41,25 +44,24 @@ export function activate(context: vscode.ExtensionContext) {
         activeEditor.setDecorations(decoration, errorDecorations);
     }
 
-    if (activeEditor) {
-        updateDecorations();
-    }
+	// Updates decoration when active editor changes
+	vscode.window.onDidChangeActiveTextEditor(editor => {
+        if (editor) {
+            updateDecorations();
+        }
+    }, null, context.subscriptions);
 
-	updateDecorations();
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('hello-world-lint.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from hello-world-lint!');
-	});
+	// Updates decoration when the document changes
+    vscode.workspace.onDidChangeTextDocument(event => {
+        if (vscode.window.activeTextEditor && event.document === vscode.window.activeTextEditor.document) {
+            updateDecorations();
+        }
+    }, null, context.subscriptions);
 
-	const highlight = vscode.commands.registerCommand('highlight', () => {
-		vscode.window.showInformationMessage('HIGHLIGHTING STARTED...');
-	});
-
-	context.subscriptions.push(disposable);
+	// Updates decorations on initial extension activation
+	if (vscode.window.activeTextEditor) {
+		updateDecorations();
+	}
 }
 
 // This method is called when your extension is deactivated
