@@ -149,3 +149,19 @@ git push -set-upstream YourBranch
 Step 7. Go to our GitHub Repo and create a Pull Request. If you reviewed your code and it had no conflict with the 'main' branch, then you can merge it into 'main'.
 
 ##### ⚠️Important note: Repeat Step 1 and Step 2 if you have been inactive in the project for a while, or your branch is way out to date.
+
+
+&nbsp;
+
+# 🔧Setting up Git LFS (Git Large File Storage)
+
+1. Install Git LFS: If you haven't already installed Git LFS, you can download it from https://git-lfs.github.com/. After downloading, run the installation.
+2. Initialize Git LFS in Your Repository: Navigate to your local repository in your terminal and run the following command:
+   ```
+   git lfs install
+   ```
+3. Track Large Files with Git LFS: Before adding and committing your large files, you need to track all .pth files, you can run:
+   ```
+   git lfs track "*.pth"
+   ```
+4. Git add, commit and push your code to the repo.
