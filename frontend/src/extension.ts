@@ -10,16 +10,58 @@ export function activate(context: vscode.ExtensionContext) {
 	// This line of code will only be executed once when your extension is activated
 	console.log('Congratulations, your extension "hello-world-lint" is now active!');
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('hello-world-lint.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from hello-world-lint!');
-	});
+	// Defining a text decoration style
+    let decoration = vscode.window.createTextEditorDecorationType({
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        overviewRulerColor: 'red',
+        overviewRulerLane: vscode.OverviewRulerLane.Right,
+        light: {
+            borderColor: 'red'
+        },
+        dark: {
+            borderColor: 'red'
+        }
+    });
 
-	context.subscriptions.push(disposable);
+	// Updates decoration on the error code. For now this is whatever is matching regEx. To be updated 
+    function updateDecorations() {
+		const activeEditor = vscode.window.activeTextEditor;
+        if (!activeEditor) {
+            return;
+        }
+        
+        const regEx = /class/g;
+        const text = activeEditor.document.getText();
+        const errorDecorations: vscode.DecorationOptions[] = [];
+        let match;
+        while (match = regEx.exec(text)) {
+            const startPos = activeEditor.document.positionAt(match.index);
+            const endPos = activeEditor.document.positionAt(match.index + match[0].length);
+            const decoration = { range: new vscode.Range(startPos, endPos), hoverMessage: 'Error Found' };
+            errorDecorations.push(decoration);
+        }
+        activeEditor.setDecorations(decoration, errorDecorations);
+    }
+
+	// Updates decoration when active editor changes
+	vscode.window.onDidChangeActiveTextEditor(editor => {
+        if (editor) {
+            updateDecorations();
+        }
+    }, null, context.subscriptions);
+
+	// Updates decoration when the document changes
+    vscode.workspace.onDidChangeTextDocument(event => {
+        if (vscode.window.activeTextEditor && event.document === vscode.window.activeTextEditor.document) {
+            updateDecorations();
+        }
+    }, null, context.subscriptions);
+
+	// Updates decorations on initial extension activation
+	if (vscode.window.activeTextEditor) {
+		updateDecorations();
+	}
 }
 
 // This method is called when your extension is deactivated
