@@ -89,6 +89,7 @@ celerybeat-schedule
 .venv
 venv/
 ENV/
+benv/
 env.bak/
 bin/
 Scripts/
@@ -115,3 +116,9 @@ dmypy.json
 
 # MacOS .DS_Store ignore
 .DS_Store
+
+# dataset
+*.csv
+
+# model
+*.bin

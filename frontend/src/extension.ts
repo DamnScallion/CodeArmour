@@ -31,42 +31,20 @@ export function activate(context: vscode.ExtensionContext) {
         if (!activeEditor) {
             return;
         }
-
-        // const regEx = /class/g;
-        // const text = activeEditor.document.getText();
-        // const errorDecorations: vscode.DecorationOptions[] = [];
-        // let match;
-        // while (match = regEx.exec(text)) {
-        //     const startPos = activeEditor.document.positionAt(match.index);
-        //     const endPos = activeEditor.document.positionAt(match.index + match[0].length);
-        //     const decoration = { range: new vscode.Range(startPos, endPos), hoverMessage: 'Error Found' };
-        //     errorDecorations.push(decoration);
-        // }
-
+        
         const code = activeEditor.document.getText();
-        // console.log(code);
-
-        // const vulnerabilities = await analyzeCode(code);
-
-        // const errorDecorations: vscode.DecorationOptions[] = vulnerabilities.map(vuln => {
-        //     const startPos = new vscode.Position(vuln.line_num - 1, 0);
-        //     const endPos = new vscode.Position(vuln.line_num - 1, activeEditor.document.lineAt(vuln.line_num - 1).range.end.character);
-        //     return {
-        //         range: new vscode.Range(startPos, endPos),
-        //         hoverMessage: `Vulnerability: ${vuln.cwe_id}`
-        //     };
-        // });
-        // activeEditor.setDecorations(decoration, errorDecorations);
 
         try {
             const vulnerabilities = await analyzeCode(code);
-            const errorDecorations = vulnerabilities.map(vuln => {
-                const startPos = new vscode.Position(vuln.line_num - 1, 0);
-                const endPos = new vscode.Position(vuln.line_num - 1, activeEditor.document.lineAt(vuln.line_num - 1).range.end.character);
-                return {
-                    range: new vscode.Range(startPos, endPos),
-                    hoverMessage: `Vulnerability: ${vuln.cwe_id}`
-                };
+            console.log(vulnerabilities);
+            const line_numbers = vulnerabilities.map(vulnerability => vulnerability[0]);
+            const errorDecorations: vscode.DecorationOptions[] = [];
+            console.log(line_numbers);
+            line_numbers.forEach(line => {
+                const lineLength = activeEditor.document.lineAt(line).text.length;
+                const range = new vscode.Range(line, 0, line, lineLength);
+                const decoration = { range, hoverMessage: 'Error Found' };
+                errorDecorations.push(decoration);
             });
             activeEditor.setDecorations(decoration, errorDecorations);
         } catch (error) {
