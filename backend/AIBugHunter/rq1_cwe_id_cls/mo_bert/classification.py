@@ -1,12 +1,15 @@
 import argparse
+import asyncio
 import torch
 import pickle
+import json
 from transformers import RobertaModel, RobertaTokenizer
 from mobert_model import MOBERT
-from torch.utils.data import DataLoader, SequentialSampler
+from torch.utils.data import DataLoader
 import random
 import numpy as np
 import os
+import websockets
 
 class Args:
     def __init__(self, **kwargs):
@@ -42,7 +45,7 @@ class CodeDataset(torch.utils.data.Dataset):
         source_ids += [tokenizer.pad_token_id] * padding_length
         return InputFeatures(source_tokens, source_ids, cwe_type_label, cwe_id_label)
 
-def classify_vulnerable_lines(args, model, tokenizer, code_lines, cwe_label_map=None, type_label_map=None):
+async def classify_vulnerable_lines(args, model, tokenizer, code_lines, cwe_label_map=None, type_label_map=None):
     test_dataset = CodeDataset(code_lines, tokenizer, cwe_label_map, type_label_map, args)
     test_dataloader = DataLoader(test_dataset, batch_size=1, num_workers=0)
 
@@ -58,12 +61,12 @@ def classify_vulnerable_lines(args, model, tokenizer, code_lines, cwe_label_map=
             cwe_id_pred = torch.argmax(cwe_id_prob, axis=1).cpu().numpy()[0]
             cwe_id_label = [k for k, v in cwe_label_map.items() if v[0] == cwe_id_pred][0]
 
-            if cwe_id_label != "CWE-Other":  # Change this condition based on your specific criteria for vulnerability
+            if cwe_id_label != "CWE-Other":
                 vulnerable_lines.append((i, code_lines[i], cwe_id_label))
 
     return vulnerable_lines
 
-def main():
+async def detect_vulnerability(websocket, path):
     args = Args(
         output_dir="./saved_models",
         model_name="mo_model.bin",
@@ -99,31 +102,28 @@ def main():
     roberta.resize_token_embeddings(len(tokenizer))
 
     model = MOBERT(roberta=roberta, tokenizer=tokenizer, num_cwe_id=len(cwe_label_map), num_cwe_types=len(type_label_map), args=args)
-    # Load the model checkpoint
     checkpoint_prefix = f'checkpoint-best-acc/{args.model_name}'
     output_dir = os.path.join(args.output_dir, '{}'.format(checkpoint_prefix))
     state_dict = torch.load(output_dir, map_location=args.device)
-    state_dict = {k: v for k, v in state_dict.items() if k in model.state_dict()}
     model.load_state_dict(state_dict, strict=False)
     model.to(args.device)
 
-    code_string = """
-    int x = 10;
-int main (int argc, char **argv) {
-char *items[] = {"boat", "car", "truck", "train"};
-int index = GetUntrustedOffset();
-printf("You selected %s", items[index-1]);
-printf("%i", x);
-}
-    """
-    code_lines = code_string.strip().split('\n')
+    code = await websocket.recv()
+    print(f"Received code: {code}")
+    code_lines = code.strip().split('\n')
+    print("code_lines", code_lines)
+    vulnerable_lines = await classify_vulnerable_lines(args, model, tokenizer, code_lines, cwe_label_map, type_label_map)
+    # print(vulnerable_lines)
+    # for line_num, line, cwe_id in vulnerable_lines:
+    #     print(f"Line {line_num + 1}: {line} (CWE: {cwe_id})")
+    await websocket.send(json.dumps(vulnerable_lines))
+    print("Sent vulnerable lines to client.")
 
-    # Classify lines
-    vulnerable_lines = classify_vulnerable_lines(args, model, tokenizer, code_lines, cwe_label_map, type_label_map)
-
-    print("Vulnerable Lines:")
-    for line_num, line, cwe_id in vulnerable_lines:
-        print(f"Line {line_num + 1}: {line} (CWE: {cwe_id})")
+async def main():
+    start_server = websockets.serve(detect_vulnerability, "localhost", 8765)
+    await start_server
+    print("Server started at ws://localhost:8765")
+    await asyncio.Future()
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
