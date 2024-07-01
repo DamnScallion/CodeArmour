@@ -150,7 +150,6 @@ Step 7. Go to our GitHub Repo and create a Pull Request. If you reviewed your co
 
 ##### ⚠️Important note: Repeat Step 1 and Step 2 if you have been inactive in the project for a while, or your branch is way out to date.
 
-
 &nbsp;
 
 # 🔧Setting up Git LFS (Git Large File Storage)
@@ -160,7 +159,6 @@ Step 7. Go to our GitHub Repo and create a Pull Request. If you reviewed your co
    ```
    git lfs install
    ```
-   
 3. Track Large Files with Git LFS: Before adding and committing your large files, you need to track all .pth files, you can run:
    ```
    git lfs track "*.pth"
@@ -169,50 +167,51 @@ Step 7. Go to our GitHub Repo and create a Pull Request. If you reviewed your co
 
 &nbsp;
 
+# 🫡 Environment Update
 
-### 🫡 Environment Update
 To fix the large file issue, I just set up a drive folder [https://drive.google.com/drive/folders/1kV9DF_RnYEYQppYiZwIv7P_DeaLMyrVo?usp=sharing](url) to place datasets and model. Then I replaced the bash script in `download_data.sh` and `download_model.sh` with my share links.
 
+### Backend
 
-**Backend**
 The `gdown` package has been updated to `gdown==5.2.0` in requirements.txt. Please follow the instructions:
 
 - Step 1: Update environment
-   ```
-   cd backend
-   pip install -r requirements.txt
-   ```
+  ```
+  cd backend
+  pip install -r requirements.txt
+  ```
 - Step 2: Download the dataset
-   ```
-   cd data
-   sh download_data.sh
-   ```
+  ```
+  cd data
+  sh download_data.sh
+  ```
 - Step 3: Download the model
-   ```
-   cd rq1_cwe_id_cls/mo_bert/saved_models/checkpoint-best-acc
-   sh download_model.sh
-   ```
+  ```
+  cd rq1_cwe_id_cls/mo_bert/saved_models/checkpoint-best-acc
+  sh download_model.sh
+  ```
 - Step 4: Run classification.py
-   ```
-   cd rq1_cwe_id_cls/mo_bert/
-   ```
+  ```
+  cd rq1_cwe_id_cls/mo_bert/
+  python classification.py
+  ```
 
+### Frontend
 
-**Frontend**
 Reset your frontend environment with the following steps:
 
 - Step 1: Enter the frontend directory
-   ```
-   cd frontend
-   ```
+  ```
+  cd frontend
+  ```
 - Step 2: Remove previous install packages
-   ```
-   rm -rf node_modules
-   ```
+  ```
+  rm -rf node_modules
+  ```
 - Step 3: Reinstall new packages
-   ```
-   npm install
-   ```
+  ```
+  npm install
+  ```
 - Step 4: Run our VS Code Extension
-   Just hit `fn + F5` on your keyboard (for Mac OS)
-   Just hit `F5` on your keyboard (for Windows)
+  - Just hit `fn + F5` on your keyboard (for Mac OS)
+  - Just hit `F5` on your keyboard (for Windows)
