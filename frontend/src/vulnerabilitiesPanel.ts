@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
+import * as path from 'path';
 import { getNonce } from "./getNonce";
+import { VulnerableFileType } from "./vulnerabilitiesPanel.models";
 
 export class VulnerabilitiesPanel {
   /**
@@ -8,19 +10,20 @@ export class VulnerabilitiesPanel {
   public static currentPanel: VulnerabilitiesPanel | undefined;
 
   public static readonly viewType = "vulnerabilities";
-
-  private readonly _panel: vscode.WebviewPanel;
+  
   private readonly _extensionUri: vscode.Uri;
   private _disposables: vscode.Disposable[] = [];
+  private readonly _panel: vscode.WebviewPanel;
+  private static _currentFile: VulnerableFileType;
 
+  // Shows panel if it exists, otherwise create one
   public static createOrShow(extensionUri: vscode.Uri) {
-    const column = vscode.window.activeTextEditor
-      ? vscode.window.activeTextEditor.viewColumn
-      : undefined;
+    const column = vscode.ViewColumn.Beside;
 
     // If we already have a panel, show it.
     if (VulnerabilitiesPanel.currentPanel) {
       VulnerabilitiesPanel.currentPanel._panel.reveal(column);
+      VulnerabilitiesPanel.currentPanel._panel.webview.postMessage({ command: "updateVulnerabilities", content: VulnerabilitiesPanel._currentFile });
       return;
     }
 
@@ -28,7 +31,7 @@ export class VulnerabilitiesPanel {
     const panel = vscode.window.createWebviewPanel(
       VulnerabilitiesPanel.viewType,
       "Code Armour",
-      column || vscode.ViewColumn.One,
+      column,
       {
         // Enable javascript in the webview
         enableScripts: true,
@@ -38,13 +41,6 @@ export class VulnerabilitiesPanel {
       },
     );
 
-    VulnerabilitiesPanel.currentPanel = new VulnerabilitiesPanel(
-      panel,
-      extensionUri,
-    );
-  }
-
-  public static revive(panel: vscode.WebviewPanel, extensionUri: vscode.Uri) {
     VulnerabilitiesPanel.currentPanel = new VulnerabilitiesPanel(
       panel,
       extensionUri,
@@ -61,30 +57,6 @@ export class VulnerabilitiesPanel {
     // Listen for when the panel is disposed
     // This happens when the user closes the panel or when the panel is closed programmatically
     this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
-
-    // Update the content based on view changes
-    this._panel.onDidChangeViewState(
-      (e) => {
-        if (this._panel.visible) {
-          this._update();
-        }
-      },
-      null,
-      this._disposables,
-    );
-
-    // Handle messages from the webview
-    this._panel.webview.onDidReceiveMessage(
-      (message) => {
-        switch (message.command) {
-          case "alert":
-            vscode.window.showErrorMessage(message.text);
-            return;
-        }
-      },
-      null,
-      this._disposables,
-    );
   }
 
   public dispose() {
@@ -104,25 +76,21 @@ export class VulnerabilitiesPanel {
   private _update() {
     const webview = this._panel.webview;
     this._panel.webview.html = this._getHtmlForWebview(webview);
+    this._panel.webview.postMessage({ command: "updateVulnerabilities", content: VulnerabilitiesPanel._currentFile });
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
-    // // Local path to main script run in the webview
-    // const scriptPathOnDisk = vscode.Uri.joinPath(this._extensionUri, 'media', 'main.js');
-
-    // // And the uri we use to load this script in the webview
-    // const scriptUri = webview.asWebviewUri(scriptPathOnDisk);
-
-    // // Local path to css styles
-    // const styleResetPath = vscode.Uri.joinPath(this._extensionUri, 'media', 'reset.css');
+    const scriptPathOnDisk = vscode.Uri.joinPath(
+      this._extensionUri,
+      "media",
+      "main.js",
+    );
+    const scriptUri = webview.asWebviewUri(scriptPathOnDisk);
     const stylesPathMainPath = vscode.Uri.joinPath(
       this._extensionUri,
       "media",
       "vscode.css",
     );
-
-    // // Uri to load styles into webview
-    // const stylesResetUri = webview.asWebviewUri(styleResetPath);
     const stylesMainUri = webview.asWebviewUri(stylesPathMainPath);
 
     // Use a nonce to only allow specific scripts to be run
@@ -146,8 +114,19 @@ export class VulnerabilitiesPanel {
 				<title>Code Armour</title>
 			</head>
 			<body>
-				<h1>TESTING</h1>
+				<h1>Detected Vulnerabilities</h1>
+        <div id="vulnerabilitiesFilename"></div>
+        <div id="vulnerabilitiesContainer"></div>
+				<script src="${scriptUri}" nonce="${nonce}">
 			</body>
+			
 			</html>`;
+  }
+
+  public static updateVulnerableFile(vulnerableFile: VulnerableFileType): void {
+    VulnerabilitiesPanel._currentFile = vulnerableFile;
+    if (VulnerabilitiesPanel.currentPanel) {
+      VulnerabilitiesPanel.currentPanel._panel.webview.postMessage({ command: "updateVulnerabilities", content: VulnerabilitiesPanel._currentFile });
+    }
   }
 }
