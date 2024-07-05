@@ -102,54 +102,53 @@ A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detectio
 
 &nbsp;
 
-# 👻Git Sample Usage:
 
-Step 1. Syncing all remote branch
+# 👻Git Sample Usage (DO THIS BEFORE EACH TIME YOU START WORKING):
 
-```
-git fetch --all
-```
+Before you start working make sure the branch you are working on is up to date with the remote master (DONT CODE ON YOUR LOCAL MAIN)
 
-Step 2. (❗️Note: Always run this command before coding on your branch) Pull updated source code from remote branch MAIN and merge it with your branch code
+Step 1: Update your local main branch
 
 ```
-git pull origin main
+git checkout main # Switches to your local main branch
+git pull origin main # Pulls the remote main to your local main
 ```
 
-Step 3. Create your new branch
+Step 2: Make a new feature branch if you are starting a new diff. If you already have a branch for this diff, skip this step
 
 ```
-git checkout -b YourBranch
+git branch luke-interface-content # Makes a new local branch called luke-interface-content
 ```
 
-Step 4. Add all locally changed files ready for commit
+Step 3: Switch to your feature branch
 
 ```
-git add .
+git checkout luke-interface-content
 ```
 
-Step 5. Save all changed files as a checkpoint ready for push
+Step 4: Merge your local main (which should now be updated with our remote main) into your feature branch
 
 ```
-git commit -m 'feature: add a new feature to prototypical model'
+git merge main
 ```
 
-Step 6. Push these changed files to a remote repository at YourBranch
+Step 5: Resolve conflicts if there are conflicts
+
+Step 6: code your feature, then commit your changes to your local feature branch
 
 ```
-git push
+git status # This is optional. It will show you the files you have changed
+git add . # This adds all changed files to your staging area
+git commit -m "your commit message" # This commits your changes to your local feature branch
 ```
 
-If you encounter a message 'fatal: The current branch YourBranch has no upstream branch.', you can run the following command
+Step 7: When your diff is complete, push your changes to remote feature branch
 
 ```
-git push -set-upstream YourBranch
+git push origin luke-interface-content # This pushes your changes in your feature branch to the remote feature branch
 ```
 
-Step 7. Go to our GitHub Repo and create a Pull Request. If you reviewed your code and it had no conflict with the 'main' branch, then you can merge it into 'main'.
-
-##### ⚠️Important note: Repeat Step 1 and Step 2 if you have been inactive in the project for a while, or your branch is way out to date.
-
+Step 8: go onto github and make a pull request. Make sure to put a good description in the diff so others can see what the diff is doing. 
 &nbsp;
 
 # 🔧Setting up Git LFS (Git Large File Storage)
