@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import * as path from 'path';
+import * as path from "path";
 import { getNonce } from "./getNonce";
 import { VulnerableFileType } from "./vulnerabilitiesPanel.models";
 
@@ -10,7 +10,7 @@ export class VulnerabilitiesPanel {
   public static currentPanel: VulnerabilitiesPanel | undefined;
 
   public static readonly viewType = "vulnerabilities";
-  
+
   private readonly _extensionUri: vscode.Uri;
   private _disposables: vscode.Disposable[] = [];
   private readonly _panel: vscode.WebviewPanel;
@@ -23,7 +23,10 @@ export class VulnerabilitiesPanel {
     // If we already have a panel, show it.
     if (VulnerabilitiesPanel.currentPanel) {
       VulnerabilitiesPanel.currentPanel._panel.reveal(column);
-      VulnerabilitiesPanel.currentPanel._panel.webview.postMessage({ command: "updateVulnerabilities", content: VulnerabilitiesPanel._currentFile });
+      VulnerabilitiesPanel.currentPanel._panel.webview.postMessage({
+        command: "updateVulnerabilities",
+        content: VulnerabilitiesPanel._currentFile,
+      });
       return;
     }
 
@@ -76,7 +79,10 @@ export class VulnerabilitiesPanel {
   private _update() {
     const webview = this._panel.webview;
     this._panel.webview.html = this._getHtmlForWebview(webview);
-    this._panel.webview.postMessage({ command: "updateVulnerabilities", content: VulnerabilitiesPanel._currentFile });
+    this._panel.webview.postMessage({
+      command: "updateVulnerabilities",
+      content: VulnerabilitiesPanel._currentFile,
+    });
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
@@ -116,7 +122,7 @@ export class VulnerabilitiesPanel {
 			<body>
 				<h1>Detected Vulnerabilities</h1>
         <div id="vulnerabilitiesFilename"></div>
-        <div id="vulnerabilitiesContainer"></div>
+        <div id="vulnerabilities"></div>
 				<script src="${scriptUri}" nonce="${nonce}">
 			</body>
 			
@@ -126,7 +132,10 @@ export class VulnerabilitiesPanel {
   public static updateVulnerableFile(vulnerableFile: VulnerableFileType): void {
     VulnerabilitiesPanel._currentFile = vulnerableFile;
     if (VulnerabilitiesPanel.currentPanel) {
-      VulnerabilitiesPanel.currentPanel._panel.webview.postMessage({ command: "updateVulnerabilities", content: VulnerabilitiesPanel._currentFile });
+      VulnerabilitiesPanel.currentPanel._panel.webview.postMessage({
+        command: "updateVulnerabilities",
+        content: VulnerabilitiesPanel._currentFile,
+      });
     }
   }
 }
