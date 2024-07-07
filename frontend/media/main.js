@@ -10,8 +10,8 @@
     );
     const vulnerabilitiesFound = file.vulnerabilities.length > 0;
     const vulnerabilitiesFoundMessage = vulnerabilitiesFound
-      ? `${file.vulnerabilities.length} vulnerabilities found`
-      : "No vulnerabilities found";
+      ? `${file.vulnerabilities.length} vulnerabilities found.`
+      : "No vulnerabilities found.";
 
     filenameContainer.innerHTML = `<h2>${file.name}</h2><p class="vulnerabilitiesFound">${vulnerabilitiesFoundMessage}</p>`;
 
