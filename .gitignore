@@ -125,6 +125,12 @@ dmypy.json
 # model
 *.bin
 
+# model .onnx files
+resources/models/*.onnx
+
+# CWE files
+resources/*.xml
+resources/*.zip
 
 
 

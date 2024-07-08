@@ -35,7 +35,7 @@
   "devDependencies": {
     "@types/mocha": "^10.0.6",
     "@types/node": "20.x",
-    "@types/vscode": "^1.90.0",
+    "@types/vscode": "^1.91.0",
     "@types/ws": "^8.5.10",
     "@typescript-eslint/eslint-plugin": "^7.11.0",
     "@typescript-eslint/parser": "^7.11.0",
@@ -50,6 +50,10 @@
     "webpack-cli": "^5.1.4"
   },
   "dependencies": {
-    "ws": "^8.17.1"
+    "axios": "^1.7.2",
+    "extract-zip": "^2.0.1",
+    "python-shell": "^5.0.0",
+    "ws": "^8.17.1",
+    "xml2js": "^0.6.2"
   }
 }
