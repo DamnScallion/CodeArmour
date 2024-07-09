@@ -6,6 +6,10 @@ import { VulnerableFileType } from "./vulnerabilitiesPanel.models";
 import { DebugTypes, debugMessage } from "./VulDiagnostic.model";
 import { VulDiagnostic } from "./VulDiagnostic";
 import { Progress, ProgressStages, downloadEngine } from "./common";
+import { promisify } from "util";
+import { exec } from "child_process";
+
+const execAsync = promisify(exec);
 
 // modules
 export const axios = require("axios");
@@ -257,33 +261,101 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 /**
- * Initialises the extension by downloading the models and CWE list if not found on locally
+ * Initialises the extension by downloading the models and CWE list if not found locally
+ * Also verifies the submodule is initialized and updated, and checks the tokenizer presence
  * @returns Promise that resolves when models and CWE list are loaded, rejects if error occurs
  */
 async function init() {
-  var start = new Date().getTime();
+  const start = new Date().getTime();
 
-  debugMessage(
-    DebugTypes.info,
-    "Config loaded, checking model and CWE list presence",
+  debugMessage(DebugTypes.info, "Config loaded, checking model and CWE list presence");
+
+  try {
+    await verifyAndUpdateSubmodule();
+    await Promise.all([downloadCWEXML(), downloadModels()]);
+  } catch (err) {
+    debugMessage(DebugTypes.error, "Error during initialization: " + err);
+    return Promise.reject(err);
+  }
+
+  const end = new Date().getTime();
+  debugMessage(DebugTypes.info, "Initialisation took " + (end - start) + "ms");
+  debugMessage(DebugTypes.info, "Model and CWE list successfully loaded");
+  return Promise.resolve();
+}
+
+/**
+ * Verifies and updates the submodule if necessary
+ */
+async function verifyAndUpdateSubmodule() {
+  const tokenizerPath = path.join(
+    __dirname,
+    "..",
+    "resources",
+    "inference-common",
+    "tokenizer"
   );
 
-  var downloadCandidates = [downloadCWEXML(), downloadModels()];
+  try {
+    await checkTokenizerPresence(tokenizerPath);
+    debugMessage(DebugTypes.info, "Tokenizer files already present, skipping submodule update");
+  } catch (err) {
+    debugMessage(DebugTypes.info, "Tokenizer files not found, initializing and updating submodule...");
 
-  await Promise.all(downloadCandidates)
-    .then(() => {
-      var end = new Date().getTime();
-      debugMessage(
-        DebugTypes.info,
-        "Initialisation took " + (end - start) + "ms",
-      );
-      debugMessage(DebugTypes.info, "Model and CWE list successfully loaded");
-      return Promise.resolve();
-    })
-    .catch((err) => {
-      debugMessage(DebugTypes.error, err);
-      return Promise.reject(err);
-    });
+    const repoRoot = await findGitRoot(__dirname);
+    if (!repoRoot) {
+      throw new Error("Git repository root not found");
+    }
+
+    await execAsync("git submodule init", { cwd: repoRoot });
+    await execAsync("git submodule update", { cwd: repoRoot });
+
+    try {
+      await checkTokenizerPresence(tokenizerPath);
+    } catch (err) {
+      debugMessage(DebugTypes.error, "Error verifying tokenizer after submodule update: " + err);
+      throw err;
+    }
+  }
+  debugMessage(DebugTypes.info, "Submodule verified and tokenizer present");
+}
+
+/**
+ * Finds the root of the Git repository by looking for the .git directory
+ * @param dir Directory to start the search from
+ * @returns Promise that resolves with the path to the Git root directory
+ */
+async function findGitRoot(dir: string): Promise<string | null> {
+  const gitDir = path.join(dir, ".git");
+  if (fs.existsSync(gitDir)) {
+    return dir;
+  }
+
+  const parentDir = path.dirname(dir);
+  if (parentDir === dir) {
+    return null;
+  }
+
+  return findGitRoot(parentDir);
+}
+
+/**
+ * Checks if the tokenizer files are present in the submodule
+ * @param tokenizerPath Path to the tokenizer directory
+ */
+async function checkTokenizerPresence(tokenizerPath: string) {
+  if (!fs.existsSync(tokenizerPath)) {
+    throw new Error(`Tokenizer directory not found at ${tokenizerPath}`);
+  }
+
+  const requiredFiles = ["special_tokens_map.json", "vocab.json", "tokenizer_config.json"];
+  for (const file of requiredFiles) {
+    if (!fs.existsSync(path.join(tokenizerPath, file))) {
+      throw new Error(`Required tokenizer file ${file} not found in ${tokenizerPath}`);
+    }
+  }
+
+  debugMessage(DebugTypes.info, "Tokenizer files verified");
 }
 
 /**
