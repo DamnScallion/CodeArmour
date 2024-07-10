@@ -32,7 +32,7 @@ export class LocalInference implements Inference {
 
     const shell = new PythonShell("local.py", {
       mode: "text",
-      args: ["line", "False"], // CHANGE CUDA USAGE HERE----------------
+      args: ["line"], // CHANGE CUDA USAGE HERE----------------
       scriptPath: this.scriptLocation,
     });
 
@@ -68,7 +68,7 @@ export class LocalInference implements Inference {
 
     const shell = new PythonShell("local.py", {
       mode: "text",
-      args: ["cwe", "False"], // CHANGE CUDA USAGE HERE----------------
+      args: ["cwe"], // CHANGE CUDA USAGE HERE----------------
       scriptPath: this.scriptLocation,
     });
 
