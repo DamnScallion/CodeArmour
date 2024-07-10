@@ -6,104 +6,77 @@ A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detectio
 
 &nbsp;
 
+# 🫡 IMPORTANT NOTES:
+  - Our `backend` folder was deprecated. We won't use it anymore. I leave it there for you guys to take a look on it. Just in case you need any code from it. I will romove it tonight.
+
+&nbsp;
+
 # 🚀 Quick Start
 
-### Frontend (VS Code Extension) Setup:
+### Environment Setup (Updated):
 
-1. Install Node.js:
+1. Install Node.js (Skip this step if you already have it):
 
    Ensure you have `Node.js v22.3.0` installed on your system. You can download and install it from VS Code official website(https://nodejs.org).
 
    (Rocommends) You can follow the instruction in this video (https://youtu.be/S8ovFOnB4Sg?si=z2t5tB7iquSPYsNn). Thw NVM is a better option for switching different node version. Would be a big help to avoid potenial npm install errors.
 
-2. Navigate to the VS Code Extension Directory:
-
-   ```
-   cd frontend
-   ```
-
-   ```
-   code .
-   ```
-
-3. Install Dependencies:
+2. Install Dependencies, run the command below under `capstone-project-9900h16bhelloworld` path, you will see a `node_modules` folder been created:
 
    ```
    npm install
    ```
 
-4. Develop Your Extension:
+3. Compile your code, run the command below under `capstone-project-9900h16bhelloworld` path, you will see a `dist` folder been created:
+   ```
+   npm run watch
+   ```
 
-   Edit src/extension.ts to set up the VS Code extension API and commands.
-
-5. Run and Debug Your Extension:
-
-   - Press `F5` (Mac OS: `fn + F5`) to open a new VS Code window with your extension loaded.
-   - Run the `Hello World` command from the Command Palette `Ctrl + Shift + P` (Mac OS: `Command + Shift + P`) in the new window
-   - Output will result in a VS Code Information Message (default): Hello World
-   - You can play around by changing stuffs inside src/extension.ts:
-
-&nbsp;
-
-### Backend Setup:
-
-1. Install Python:
+4. Install Python (Skip this step if you already have it):
 
    Ensure you have `Python 3.12.4` installed. You can download and install it from Python official website(https://www.python.org/).
 
-   (Rocommends) Using `Anaconda Navigator` instead. You can download and install it from (https://www.anaconda.com/products/navigator).
-
-2. Set Up a Virtual Environment:
+5. Set Up a Virtual Environment for Python:
 
    - Ensure you are in `Python 3.12.4` enviroment. Run following command to check:
      ```
      python --version
      ```
-   - Navigate to the backend Directory:
+   - Navigate to the `resources` Directory:
      ```
-     cd backend
+     cd resources
      ```
-   - Create a virtual environment:
+   - Create a virtual environment (MAKE SURE IT NAMES `.venv`) :
      ```
-     python -m venv venv
+     python -m venv .venv
      ```
    - Activate the virtual environment:
      ```
-     .\venv\Scripts\activate    # Windows
+     .\.venv\Scripts\activate    # Windows
      ```
      ```
-     source venv/bin/activate   # macOS/Linux
+     source .venv/bin/activate   # macOS/Linux
+     ```
+   - Run this command to install required packages:
+     ```
+     pip install -r requirements.txt
      ```
 
-3. Install Necessary Libraries:
+6. Run Your Extension:
 
-   3.1. Run this command to install required packages.
+   - Press `F5` (Mac OS: `fn + F5`) to open a new VS Code window with your extension loaded.
+   - Take a look at your terminal `DEBUG CONSOLE`, all the process output should be shown within this tab.
+   - The models and cwe zip files will take a few minitues to be downloaded, so don't interrupt the process.
+   - The git submodules would be verified and updated automatically as well.
 
-   ```
-   pip install -r requirements.txt
-   ```
+7. Once you finished above previous steps, our extension features should be shown on the new open window.
 
-   3.2. In case you need to install any new package to the project.
-   For example, install opencv-python in your local virtual environment. Run this command in your terminal:
 
-   ```
-   pip install opencv-python
-   ```
-
-   3.3. Then run this command to freeze all virtual environment installed packages:
-
-   ```
-   pip freeze > requirements.txt
-   ```
-
-   Then use the Git tool to commit and push your requirements.txt to our GitHub Repo. So everyone can share the up-to-date packages.
-
-   3.4. Repeat `3.1.` to keep all your Python packages up to date in your local virtual environment.
 
 &nbsp;
 
 
-# 👻Git Sample Usage (DO THIS BEFORE EACH TIME YOU START WORKING):
+# 👻 Git Sample Usage (DO THIS BEFORE EACH TIME YOU START WORKING):
 
 Before you start working make sure the branch you are working on is up to date with the remote master (DONT CODE ON YOUR LOCAL MAIN)
 
@@ -150,67 +123,3 @@ git push origin luke-interface-content # This pushes your changes in your featur
 
 Step 8: go onto github and make a pull request. Make sure to put a good description in the diff so others can see what the diff is doing. 
 &nbsp;
-
-# 🔧Setting up Git LFS (Git Large File Storage)
-
-1. Install Git LFS: If you haven't already installed Git LFS, you can download it from https://git-lfs.github.com/. After downloading, run the installation.
-2. Initialize Git LFS in Your Repository: Navigate to your local repository in your terminal and run the following command:
-   ```
-   git lfs install
-   ```
-3. Track Large Files with Git LFS: Before adding and committing your large files, you need to track all .pth files, you can run:
-   ```
-   git lfs track "*.pth"
-   ```
-4. Git add, commit and push your code to the repo.
-
-&nbsp;
-
-# 🫡 Environment Update
-
-To fix the large file issue, I just set up a drive folder [https://drive.google.com/drive/folders/1kV9DF_RnYEYQppYiZwIv7P_DeaLMyrVo?usp=sharing](url) to place datasets and model. Then I replaced the bash script in `download_data.sh` and `download_model.sh` with my share links.
-
-### Backend
-
-The `gdown` package has been updated to `gdown==5.2.0` in requirements.txt. Please follow the instructions:
-
-- Step 1: Update environment
-  ```
-  cd backend
-  pip install -r requirements.txt
-  ```
-- Step 2: Download the dataset
-  ```
-  cd data
-  sh download_data.sh
-  ```
-- Step 3: Download the model
-  ```
-  cd rq1_cwe_id_cls/mo_bert/saved_models/checkpoint-best-acc
-  sh download_model.sh
-  ```
-- Step 4: Run classification.py
-  ```
-  cd rq1_cwe_id_cls/mo_bert/
-  python classification.py
-  ```
-
-### Frontend
-
-Reset your frontend environment with the following steps:
-
-- Step 1: Enter the frontend directory
-  ```
-  cd frontend
-  ```
-- Step 2: Remove previous install packages
-  ```
-  rm -rf node_modules
-  ```
-- Step 3: Reinstall new packages
-  ```
-  npm install
-  ```
-- Step 4: Run our VS Code Extension
-  - Just hit `fn + F5` on your keyboard (for Mac OS)
-  - Just hit `F5` on your keyboard (for Windows)
