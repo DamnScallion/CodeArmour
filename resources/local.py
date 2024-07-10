@@ -139,7 +139,7 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
         "cwe_type" stores a list of CWE abstract types predictions: ["Base", "Class", ...]
         "cwe_type_prob" stores a list of confidence scores of CWE abstract types predictions [0.9, 0.7, ...]
     """
-    provider = ["CUDAExecutionProvider", "CPUExecutionProvider"] if gpu else ["CPUExecutionProvider"]
+    provider = ["CPUExecutionProvider"]
     with open(path + "/inference-common/label_map.pkl", "rb") as f:
         cwe_id_map, cwe_type_map = pickle.load(f)
     # load tokenizer
@@ -191,7 +191,6 @@ def to_numpy(tensor):
 if __name__ == "__main__":
 
     mode = sys.argv[1]
-    gpu = False
     code: list = []
 
     for line in sys.stdin:
