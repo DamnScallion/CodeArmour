@@ -1,4 +1,3 @@
-
 import json
 import sys
 from transformers import RobertaTokenizer, T5ForConditionalGeneration, T5Config
@@ -16,8 +15,7 @@ def main(code: list, gpu: bool = False) -> dict:
     ----------
     code : :obj:`list`
         A list of String functions.
-    gpu : bool
-        Defines if CUDA inference is enabled
+    gpu : always False
     Returns
     -------
     :obj:`dict`
@@ -26,7 +24,7 @@ def main(code: list, gpu: bool = False) -> dict:
         "batch_vul_pred_prob" stores a list of vulnerability prediction probabilities [0.89, 0.75, ...] corresponding to "batch_vul_pred"
         "batch_line_scores" stores line scores as a 2D list [[att_score_0, att_score_1, ..., att_score_n], ...]
     """
-    provider = ["CUDAExecutionProvider", "CPUExecutionProvider"] if gpu else ["CPUExecutionProvider"]
+    provider = ["CPUExecutionProvider"]
     # load tokenizer
     tokenizer = RobertaTokenizer.from_pretrained(path + "/inference-common/tokenizer")
     model_input = tokenizer(code, truncation=True, max_length=512, padding='max_length',
@@ -131,8 +129,7 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
     ----------
     code : :obj:`list`
         A list of String functions.
-    gpu : bool
-        Defines if CUDA inference is enabled
+    gpu : always False
     Returns
     -------
     :obj:`dict`
@@ -157,7 +154,7 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
         padding_length = 512 - len(input_ids)
         input_ids += [tokenizer.pad_token_id] * padding_length
         model_input.append(input_ids)
-    device = "cuda" if gpu else "cpu"
+    device = "cpu"
     model_input = torch.tensor(model_input, device=device)
     # onnx runtime session
     ort_session = onnxruntime.InferenceSession(path + "/models/cwe_model.onnx", providers=provider)
@@ -186,92 +183,6 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
             "cwe_type_prob": batch_cwe_type_pred_prob}
 
 
-def main_sev(code: list, gpu: bool = False) -> dict:
-    """Generate CVSS severity score predictions.
-    Parameters
-    ----------
-    code : :obj:`list`
-        A list of String functions.
-    gpu : bool
-        Defines if CUDA inference is enabled
-    Returns
-    -------
-    :obj:`dict`
-        A dictionary with two keys, "batch_sev_score", "batch_sev_class"
-        "batch_sev_score" stores a list of severity score prediction: [1.0, 5.0, 9.0 ...]
-        "batch_sev_class" stores a list of severity class based on predicted severity score ["Medium", "Critical"...]
-    """
-    provider = ["CUDAExecutionProvider", "CPUExecutionProvider"] if gpu else ["CPUExecutionProvider"]
-    # load tokenizer
-    tokenizer = RobertaTokenizer.from_pretrained(path + "/inference-common/tokenizer")
-    model_input = tokenizer(code, truncation=True, max_length=512, padding='max_length',
-                            return_tensors="pt").input_ids
-    # onnx runtime session
-    ort_session = onnxruntime.InferenceSession(path + "/models/sev_model.onnx", providers=provider)
-    # compute ONNX Runtime output prediction
-    ort_inputs = {ort_session.get_inputs()[0].name: to_numpy(model_input)}
-    cvss_score = ort_session.run(None, ort_inputs)
-    batch_sev_score = list(cvss_score[0].flatten().tolist())
-    batch_sev_class = []
-    for i in range(len(batch_sev_score)):
-        if batch_sev_score[i] == 0:
-            batch_sev_class.append("None")
-        elif batch_sev_score[i] < 4:
-            batch_sev_class.append("Low")
-        elif batch_sev_score[i] < 7:
-            batch_sev_class.append("Medium")
-        elif batch_sev_score[i] < 9:
-            batch_sev_class.append("High")
-        else:
-            batch_sev_class.append("Critical")
-    return {"batch_sev_score": batch_sev_score, "batch_sev_class": batch_sev_class}
-
-
-def main_repair(code: list, max_repair_length: int = 256, gpu: bool = False) -> dict:
-    """Generate vulnerability repair candidates.
-    Parameters
-    ----------
-    code : :obj:`list`
-        A list of String functions.
-    code : :obj:`int`
-        max number of tokens for each repair.
-    gpu : bool
-        Defines if CUDA inference is enabled
-    Returns
-    -------
-    :obj:`dict`
-        A dictionary with one key, "batch_repair"
-        "batch_repair" is a list of String, where each String is the repair for one code snippet.
-    """
-    device = "cuda" if gpu else "cpu"
-    # load tokenizer
-    tokenizer = RobertaTokenizer.from_pretrained(path + "/inference-common/repair_tokenizer")
-    tokenizer.add_tokens(["<S2SV_StartBug>", "<S2SV_EndBug>", "<S2SV_blank>", "<S2SV_ModStart>", "<S2SV_ModEnd>"])
-    config = T5Config.from_pretrained(path + "/inference-common/repair_model_config.json")
-    model = T5ForConditionalGeneration(config=config)
-    model.resize_token_embeddings(len(tokenizer))
-    model.load_state_dict(torch.load(path + "/models/repair_model.bin", map_location=device))
-    model.eval()
-    input_ids = tokenizer(code, truncation=True, max_length=512, padding='max_length', return_tensors="pt").input_ids
-    input_ids = input_ids.to(device)
-    attention_mask = input_ids.ne(tokenizer.pad_token_id)
-    attention_mask = attention_mask.to(device)
-    gen_tokens = model.generate(input_ids=input_ids, attention_mask=attention_mask, max_new_tokens=max_repair_length)
-    batch_repair = tokenizer.batch_decode(gen_tokens)
-    for i in range(len(batch_repair)):
-        batch_repair[i] = clean_tokens(batch_repair[i])
-    return {"batch_repair": batch_repair}
-
-
-def clean_tokens(tokens):
-    tokens = tokens.replace("<pad>", "")
-    tokens = tokens.replace("<s>", "")
-    tokens = tokens.replace("</s>", "")
-    tokens = tokens.strip("\n")
-    tokens = tokens.strip()
-    return tokens
-
-
 def to_numpy(tensor):
     """ get np input for onnx runtime model """
     return tensor.detach().cpu().numpy() if tensor.requires_grad else tensor.cpu().numpy()
@@ -280,23 +191,13 @@ def to_numpy(tensor):
 if __name__ == "__main__":
 
     mode = sys.argv[1]
-    gpu = sys.argv[2]
-
+    gpu = False
     code: list = []
-
-    if gpu == "True":
-        gpu = True
-    else:
-        gpu = False
 
     for line in sys.stdin:
         code = json.loads(line)
 
-    # print(provider)
-
     if mode == "line":
-        print(json.dumps(main(code, gpu)))
+        print(json.dumps(main(code, False)))
     elif mode == "cwe":
-        print(json.dumps(main_cwe(code, gpu)))
-    elif mode == "sev":
-        print(json.dumps(main_sev(code, gpu)))
+        print(json.dumps(main_cwe(code, False)))
