@@ -270,24 +270,28 @@ async function init() {
 
   debugMessage(DebugTypes.info, "Config loaded, checking model and CWE list presence");
 
-  try {
-    await verifyAndUpdateSubmodule();
-    await Promise.all([downloadCWEXML(), downloadModels()]);
-  } catch (err) {
-    debugMessage(DebugTypes.error, "Error during initialization: " + err);
-    return Promise.reject(err);
-  }
+  var downloadCandidates = [downloadCWEXML(), downloadModels(), downloadSubmodule()];  
 
-  const end = new Date().getTime();
-  debugMessage(DebugTypes.info, "Initialisation took " + (end - start) + "ms");
-  debugMessage(DebugTypes.info, "Model and CWE list successfully loaded");
-  return Promise.resolve();
+  await Promise.all(downloadCandidates)  
+    .then(() => {  
+      var end = new Date().getTime();  
+      debugMessage(  
+        DebugTypes.info,  
+        "Initialisation took " + (end - start) + "ms",  
+      );  
+      debugMessage(DebugTypes.info, "Model, CWE list and submodule successfully loaded");  
+      return Promise.resolve();  
+    })  
+    .catch((err) => {  
+      debugMessage(DebugTypes.error, err);  
+      return Promise.reject(err);  
+    });  
 }
 
 /**
  * Verifies and updates the submodule if necessary
  */
-async function verifyAndUpdateSubmodule() {
+async function downloadSubmodule() {
   const tokenizerPath = path.join(
     __dirname,
     "..",
