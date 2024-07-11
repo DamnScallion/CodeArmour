@@ -8,6 +8,7 @@ const axios = require("axios");
 export interface Inference {
   line(list: Array<string>): Promise<any>;
   cwe(list: Array<string>): Promise<any>;
+  desc(list: {functions: Array<string>; cwe_ids: Array<string>}): Promise<any>;
 }
 
 export class LocalInference implements Inference {
@@ -32,7 +33,7 @@ export class LocalInference implements Inference {
 
     const shell = new PythonShell("local.py", {
       mode: "text",
-      args: ["line"], // CHANGE CUDA USAGE HERE----------------
+      args: ["line"], 
       scriptPath: this.scriptLocation,
     });
 
@@ -68,7 +69,7 @@ export class LocalInference implements Inference {
 
     const shell = new PythonShell("local.py", {
       mode: "text",
-      args: ["cwe"], // CHANGE CUDA USAGE HERE----------------
+      args: ["cwe"], 
       scriptPath: this.scriptLocation,
     });
 
@@ -84,6 +85,42 @@ export class LocalInference implements Inference {
           "Received response from python script in " + (end - start) + "ms",
         );
         this.targetDiagnostic.predictions.cwe = JSON.parse(message);
+        resolve(JSON.parse(message));
+      });
+
+      shell.end((err: any) => {
+        if (err) {
+          reject(err);
+        }
+      });
+    });
+  }
+
+  public async desc(list:{functions: Array<string>; cwe_ids: Array<string>}): Promise<any> {
+    if (this.targetDiagnostic.ignore) {
+      return Promise.resolve();
+    }
+
+    debugMessage(DebugTypes.info, "Starting Description Generation");
+
+    const shell = new PythonShell("local.py", {
+      mode: "text",
+      args: ["description"],
+      scriptPath: this.scriptLocation,
+    });
+
+    debugMessage(DebugTypes.info, "Sending data to python script");
+    let start = new Date().getTime();
+    shell.send(JSON.stringify(list));
+
+    return new Promise((resolve, reject) => {
+      shell.on("message", async (message: any) => {
+        let end = new Date().getTime();
+        debugMessage(
+          DebugTypes.info,
+          "Received response from python script in " + (end - start) + "ms",
+        );
+        this.targetDiagnostic.predictions.desc = JSON.parse(message);
         resolve(JSON.parse(message));
       });
 
