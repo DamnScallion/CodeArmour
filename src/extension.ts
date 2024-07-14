@@ -139,7 +139,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 //   debugMessage(DebugTypes.info, `Context ${context.subscriptions}`);
 
-  vscode.languages.registerHoverProvider('cpp', {
+  vscode.languages.registerHoverProvider('*', {
     provideHover(document, position, token) {
       const range = document.getWordRangeAtPosition(position);
       const word = document.getText(range);

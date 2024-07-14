@@ -1,10 +1,6 @@
 import * as vscode from "vscode";
 import { LocalInference } from "./inference";
-import {
-  debugMessage,
-  DebugTypes,
-  FunctionsListType,
-} from "./VulDiagnostic.model";
+import { debugMessage, DebugTypes, FunctionsListType } from "./VulDiagnostic.model";
 import { cweXMLFile, fsa, parser, progressEmitter } from "./extension";
 import { ProgressStages } from "./common";
 
@@ -85,7 +81,7 @@ export class VulDiagnostic {
     while (symbols === undefined || period - start < 3000) {
       symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
         "vscode.executeDocumentSymbolProvider",
-        uri,
+        uri
       );
       if (symbols !== undefined) {
         break;
@@ -101,7 +97,7 @@ export class VulDiagnostic {
     } else {
       debugMessage(
         DebugTypes.info,
-        "Found " + symbols.length + " symbols in " + (end - start) + " ms",
+        "Found " + symbols.length + " symbols in " + (end - start) + " ms"
       );
     }
 
@@ -109,11 +105,7 @@ export class VulDiagnostic {
       if (element.kind === vscode.SymbolKind.Function) {
         // Formatting functions before storing
         var block: string = "";
-        for (
-          var i = element.range.start.line;
-          i <= element.range.end.line;
-          i++
-        ) {
+        for (var i = element.range.start.line; i <= element.range.end.line; i++) {
           // Remove whitespace at the start of the line
           block += lines[i].replace(/^\s+/g, "");
           // block += lines[i];
@@ -151,15 +143,11 @@ export class VulDiagnostic {
       .then(() => {
         debugMessage(DebugTypes.info, "Line vulnerabilities retrieved");
 
-        this.predictions.line.batch_vul_pred.forEach(
-          (element: any, i: number) => {
-            if (element === 1) {
-              this.functionsList.vulnFunctions.push(
-                this.functionsList.functions[i],
-              );
-            }
-          },
-        );
+        this.predictions.line.batch_vul_pred.forEach((element: any, i: number) => {
+          if (element === 1) {
+            this.functionsList.vulnFunctions.push(this.functionsList.functions[i]);
+          }
+        });
       })
       .catch((err: string) => {
         debugMessage(DebugTypes.error, err);
@@ -181,10 +169,7 @@ export class VulDiagnostic {
 
     var end = new Date().getTime();
 
-    debugMessage(
-      DebugTypes.info,
-      "All inference completed in " + (end - start) + "ms",
-    );
+    debugMessage(DebugTypes.info, "All inference completed in " + (end - start) + "ms");
 
     console.log(this.functionsList);
     console.log(this.predictions);
@@ -192,14 +177,9 @@ export class VulDiagnostic {
     return Promise.resolve();
   }
 
-  async constructDiagnostics(
-    diagnosticCollection: vscode.DiagnosticCollection,
-  ) {
+  async constructDiagnostics(diagnosticCollection: vscode.DiagnosticCollection) {
     if (this.targetDocument === undefined) {
-      debugMessage(
-        DebugTypes.error,
-        "No document found to construct diagnostics",
-      );
+      debugMessage(DebugTypes.error, "No document found to construct diagnostics");
       return 1;
     }
 
@@ -218,23 +198,29 @@ export class VulDiagnostic {
       if (element === 1) {
         cweList.push([
           this.predictions.cwe.cwe_type[vulCount],
-          this.predictions.cwe.cwe_id[vulCount].substring(4),
+          this.predictions.cwe.cwe_id[vulCount]?.substring(4),
         ]);
         vulCount++;
       }
     });
+
+    // Reset vulCount for diagnostics construction
+    vulCount = 0;
+
     // Adds 2 new fields in pred.cwe - names and descriptions
     await this.fetchCWEData(cweList);
-    vulCount = 0;
 
     this.functionsList.range.forEach((value: any, i: number) => {
       // Check function is vulnerable
       if (this.predictions.line.batch_vul_pred[i] === 1) {
-        debugMessage(
-          DebugTypes.info,
-          "Constructing diagnostic for function: " + i,
-        );
+        debugMessage(DebugTypes.info, "Constructing diagnostic for function: " + i);
         console.log("value", value);
+
+        // Check vulCount does not exceed the bounds of the cwe arrays
+        if (vulCount >= this.predictions.cwe.cwe_id.length) {
+          debugMessage(DebugTypes.error, "VulCount exceeds bounds of cwe arrays for function index " + i);
+          return 0;
+        }
 
         // this.functionsList.* contains all functions
         // this.predictions.line contains line predcitions for all functions
@@ -249,6 +235,12 @@ export class VulDiagnostic {
         const cweName = this.predictions.cwe.names[vulCount];
 
         const lineScores = this.predictions.line.batch_line_scores[i];
+
+        // Check for undefined CWE ID or Type
+        if (!cweID || !cweType) {
+          debugMessage(DebugTypes.error, "CWE ID or Type is undefined for function index " + i);
+          return 0;
+        }
 
         let lineScoreShiftMapped: number[][] = [];
 
@@ -268,10 +260,7 @@ export class VulDiagnostic {
           return b[1] - a[1];
         });
 
-        const url =
-          "https://cwe.mitre.org/data/definitions/" +
-          cweID.substring(4) +
-          ".html";
+        const url = "https://cwe.mitre.org/data/definitions/" + cweID.substring(4) + ".html";
 
         const vulnLine = lineScoreShiftMapped[0][0];
 
@@ -299,16 +288,15 @@ export class VulDiagnostic {
 
         const range = new vscode.Range(
           vulnLine,
-          this.targetDocument?.lineAt(vulnLine)
-            .firstNonWhitespaceCharacterIndex ?? 0,
+          this.targetDocument?.lineAt(vulnLine).firstNonWhitespaceCharacterIndex ?? 0,
           vulnLine,
-          line?.text.length ?? 0,
+          line?.text.length ?? 0
         );
 
         const diagnostic = new vscode.Diagnostic(
           range,
           diagMessage,
-          vscode.DiagnosticSeverity.Error,
+          vscode.DiagnosticSeverity.Error
         );
 
         diagnostic.code = {
@@ -328,7 +316,7 @@ export class VulDiagnostic {
         const diagnosticDescription = new vscode.Diagnostic(
           range,
           cweDescription,
-          vscode.DiagnosticSeverity.Error,
+          vscode.DiagnosticSeverity.Error
         );
 
         diagnosticDescription.code = {
@@ -337,8 +325,10 @@ export class VulDiagnostic {
         };
 
         diagnostics.push(diagnosticDescription);
+
+        // Increase vulCount only if batch_vul_pred with class `1`, which means only take vulnerable function as account
+        vulCount++;
       }
-      vulCount++;
     });
     diagnosticCollection.delete(this.targetDocument.uri);
     diagnosticCollection.set(this.targetDocument.uri, diagnostics);
@@ -409,7 +399,7 @@ export class VulDiagnostic {
    */
   async fetchCWEData(list: any) {
     try {
-      const data = await fsa.readFile(cweXMLFile); // replace config.xmlpath with manual path
+      const data = await fsa.readFile(cweXMLFile);
       debugMessage(DebugTypes.info, "CWE XML file read");
 
       try {
@@ -423,7 +413,7 @@ export class VulDiagnostic {
             } else {
               resolve(result);
             }
-          }),
+          })
         );
 
         if (!parsed) {
@@ -443,23 +433,19 @@ export class VulDiagnostic {
 
             switch (element[0]) {
               case "Base": {
-                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find(
-                  (obj: any) => {
-                    return obj.$.ID === element[1].toString();
-                  },
-                );
-                weaknessDescription = weakness.Description[0];
-                weaknessName = weakness.$.Name;
+                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+                  return obj.$.ID === element[1].toString();
+                });
+                weaknessDescription = weakness?.Description?.[0] || "";
+                weaknessName = weakness?.$.Name || "";
                 break;
               }
               case "Category": {
-                weakness = parsed.Weakness_Catalog.Categories[0].Category.find(
-                  (obj: any) => {
-                    return obj.$.ID === element[1].toString();
-                  },
-                );
-                weaknessDescription = weakness.Summary[0];
-                weaknessName = weakness.$.Name;
+                weakness = parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
+                  return obj.$.ID === element[1].toString();
+                });
+                weaknessDescription = weakness?.Summary?.[0] || "";
+                weaknessName = weakness?.$.Name || "";
                 break;
               }
               // Deprecated weaknesses are ignored for now to not disrupt the flow. Will need to fix later
@@ -469,13 +455,11 @@ export class VulDiagnostic {
                 break;
               }
               default: {
-                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find(
-                  (obj: any) => {
-                    return obj.$.ID === element[1].toString();
-                  },
-                );
-                weaknessDescription = weakness.Description[0];
-                weaknessName = weakness.$.Name;
+                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+                  return obj.$.ID === element[1].toString();
+                });
+                weaknessDescription = weakness?.Description?.[0] || "";
+                weaknessName = weakness?.$.Name || "";
                 break;
               }
             }
@@ -494,10 +478,7 @@ export class VulDiagnostic {
         return Promise.reject(err);
       }
     } catch (err: any) {
-      debugMessage(
-        DebugTypes.error,
-        "Error while reading CWE XML file: " + err,
-      );
+      debugMessage(DebugTypes.error, "Error while reading CWE XML file: " + err);
       return Promise.reject(err);
     }
   }
