@@ -5,9 +5,7 @@
   const vscode = acquireVsCodeApi();
 
   function renderVulnerabilities(file) {
-    const filenameContainer = document.getElementById(
-      "vulnerabilitiesFilename",
-    );
+    const filenameContainer = document.getElementById("vulnerabilitiesFilename");
     const vulnerabilitiesFound = file.vulnerabilities.length > 0;
     const vulnerabilitiesFoundMessage = vulnerabilitiesFound
       ? `${file.vulnerabilities.length} vulnerabilities found.`
@@ -19,14 +17,17 @@
     vulnerabilitiesContainer.innerHTML = file.vulnerabilities
       .map(
         (vulnerability) => `
-      <details class="vulnerabilityContainer">
-        <summary class="vulnerabilityTitle">Line: ${vulnerability[0]}</summary>
-        <div class="vulnerabilityContent">
-          <p>${vulnerability[1]}</p>
-          <p>CWE-ID: ${vulnerability[2]}</p>
-        </div>
-      </details>
-    `,
+        <details class="vulnerabilityContainer">
+            <summary class="vulnerabilityTitle">
+                Function: ${vulnerability.functionName} | Line: ${vulnerability.line} | ${vulnerability.title}
+                <span class="expand-icon"></span>
+            </summary>
+            <div class="vulnerabilityContent">
+                <p>${vulnerability.description}</p>
+                <p>CWE-ID: ${vulnerability.cweId}</p>
+            </div>
+        </details>
+    `
       )
       .join("");
   }

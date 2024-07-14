@@ -103,30 +103,25 @@ export class VulnerabilitiesPanel {
     const nonce = getNonce();
 
     return `<!DOCTYPE html>
-			<html lang="en">
-			<head>
-				<meta charset="UTF-8">
-
-				<!--
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <!--
 					Use a content security policy to only allow loading images from https or from our extension directory,
 					and only allow scripts that have a specific nonce.
 				-->
-				<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; img-src ${webview.cspSource} https:; script-src 'nonce-${nonce}';">
-
-				<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-				<link href="${stylesMainUri}" rel="stylesheet">
-
-				<title>Code Armour</title>
-			</head>
-			<body>
-				<h1>Detected Vulnerabilities</h1>
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; img-src ${webview.cspSource} https:; script-src 'nonce-${nonce}';">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link href="${stylesMainUri}" rel="stylesheet">
+        <title>Code Armour</title>
+      </head>
+      <body>
+        <h1>Detected Vulnerabilities</h1>
         <div id="vulnerabilitiesFilename"></div>
         <div id="vulnerabilities"></div>
-				<script src="${scriptUri}" nonce="${nonce}">
-			</body>
-			
-			</html>`;
+        <script src="${scriptUri}" nonce="${nonce}"></script>
+      </body>
+      </html>`;
   }
 
   public static updateVulnerableFile(vulnerableFile: VulnerableFileType): void {

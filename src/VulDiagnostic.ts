@@ -1,8 +1,35 @@
 import * as vscode from "vscode";
+import * as path from "path"; 
 import { LocalInference } from "./inference";
 import { debugMessage, DebugTypes, FunctionsListType } from "./VulDiagnostic.model";
 import { cweXMLFile, fsa, parser, progressEmitter } from "./extension";
 import { ProgressStages } from "./common";
+import { VulnerabilitiesPanel } from "./vulnerabilitiesPanel";
+import { VulnerableFileType, VulnerabilityType } from "./vulnerabilitiesPanel.models";
+
+
+// Function to collect vulnerabilities from diagnostics
+  function collectVulnerabilities(diagnostics: readonly vscode.Diagnostic[]): VulnerabilityType[] {
+  return diagnostics.map((diagnostic) => ({
+    functionName: diagnostic.source ?? "Unknown Function", // Function name
+    line: diagnostic.range.start.line + 1, // Line number
+    title: diagnostic.relatedInformation ? diagnostic.relatedInformation[1].message : "No Title", // Title
+    description: diagnostic.relatedInformation ? diagnostic.relatedInformation[0].message : "No Description", // Full description
+    cweId: diagnostic.relatedInformation ? diagnostic.relatedInformation[2].message : "Unknown CEW ID", // CWE ID
+  }));
+}
+
+
+  // Function to update the VulnerabilitiesPanel with current file's vulnerabilities
+  function updateVulnerabilitiesPanel(diagnosticCollection: vscode.DiagnosticCollection, uri: vscode.Uri) {
+  const diagnostics = diagnosticCollection.get(uri) ?? [];
+  const vulnerabilities = collectVulnerabilities(diagnostics);
+  const vulnerableFile: VulnerableFileType = {
+    name: path.basename(uri.fsPath),
+    vulnerabilities: vulnerabilities,
+  };
+  VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
+}
 
 export class VulDiagnostic {
   targetDocument: vscode.TextDocument | undefined;
@@ -48,6 +75,9 @@ export class VulDiagnostic {
     await this.constructDiagnostics(diagnosticCollection)
       .then(() => {
         debugMessage(DebugTypes.info, "Finished constructing diagnostics");
+
+        // Update the vulnerabilities panel
+        updateVulnerabilitiesPanel(diagnosticCollection, this.targetDocument!.uri);
       })
       .catch((err) => {
         debugMessage(DebugTypes.error, err);
@@ -272,6 +302,9 @@ export class VulDiagnostic {
 
         cweDescription = this.predictions.cwe.descriptions[vulCount];
 
+        // Get function name
+        const functionName = this.functionsList.functions[i].split('(')[0].split(' ').pop();
+
         const separator = " | ";
 
         // diagMessage = "Line: " + (vulnLine+1) + " | Severity: " + sevScore.toString().match(/^\d+(?:\.\d{0,2})?/) + " | CWE: " + cweID.substring(4) + " " + ((cweName === undefined || "") ? "" : ("(" + cweName + ") ") )  + "| Type: " + cweType;
@@ -304,7 +337,33 @@ export class VulDiagnostic {
           target: vscode.Uri.parse(url),
         };
 
-        diagnostic.source = "Code Armour";
+        // Pass function name to source param
+        diagnostic.source = functionName;
+
+
+        // Use relatedInformation object to pass description, cweName and cweID
+        diagnostic.relatedInformation = [{
+          location: {
+            uri: vscode.Uri.parse(url),
+            range: range,
+          },
+          message: cweDescription,
+        },
+        {
+          location: {
+            uri: vscode.Uri.parse(url),
+            range: range,
+          },
+          message: cweName,
+        },
+        {
+          location: {
+            uri: vscode.Uri.parse(url),
+            range: range,
+          },
+          message: cweID,
+        }
+      ];
 
         // // Get the text at the range
         // const text = this.targetDocument?.getText(
@@ -313,18 +372,18 @@ export class VulDiagnostic {
 
         diagnostics.push(diagnostic);
 
-        const diagnosticDescription = new vscode.Diagnostic(
-          range,
-          cweDescription,
-          vscode.DiagnosticSeverity.Error
-        );
+        // const diagnosticDescription = new vscode.Diagnostic(
+        //   range,
+        //   cweDescription,
+        //   vscode.DiagnosticSeverity.Error
+        // );
 
-        diagnosticDescription.code = {
-          value: "More Details",
-          target: vscode.Uri.parse(url),
-        };
+        // diagnosticDescription.code = {
+        //   value: "More Details",
+        //   target: vscode.Uri.parse(url),
+        // };
 
-        diagnostics.push(diagnosticDescription);
+        // diagnostics.push(diagnosticDescription);
 
         // Increase vulCount only if batch_vul_pred with class `1`, which means only take vulnerable function as account
         vulCount++;
