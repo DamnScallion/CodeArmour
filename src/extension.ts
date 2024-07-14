@@ -131,11 +131,25 @@ export function activate(context: vscode.ExtensionContext) {
   //   },
   // });
 
-  // context.subscriptions.push(
-  //   vscode.commands.registerCommand("extension.showVulnerabilities", () => {
-  //     VulnerabilitiesPanel.createOrShow(context.extensionUri);
-  //   }),
-  // );
+  context.subscriptions.push(
+    vscode.commands.registerCommand("extension.showVulnerabilities", () => {
+      VulnerabilitiesPanel.createOrShow(context.extensionUri);
+    }),
+  );
+
+//   debugMessage(DebugTypes.info, `Context ${context.subscriptions}`);
+
+  vscode.languages.registerHoverProvider('cpp', {
+    provideHover(document, position, token) {
+      const range = document.getWordRangeAtPosition(position);
+      const word = document.getText(range);
+      
+      const markdownString = new vscode.MarkdownString(`[Open CodeArmour](command:extension.showVulnerabilities "Open CodeArmour")`);
+      markdownString.isTrusted = true;
+      
+      return new vscode.Hover(markdownString, range);
+    }
+  });
 
   // async function findVulnerabilities(
   //   activeEditor: vscode.TextEditor,

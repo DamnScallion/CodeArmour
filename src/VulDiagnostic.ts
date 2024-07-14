@@ -21,7 +21,6 @@ export class VulDiagnostic {
 
   predictions: { [key: string]: any } = {
     line: [],
-    sev: [],
     cwe: [],
   };
 
