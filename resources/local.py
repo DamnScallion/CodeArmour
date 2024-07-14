@@ -1,6 +1,6 @@
 import json
 import sys
-from transformers import RobertaTokenizer, T5ForConditionalGeneration, T5Config
+from transformers import RobertaTokenizer, T5ForConditionalGeneration, T5Config, AutoModelForSeq2SeqLM, AutoTokenizer
 import torch
 import onnxruntime
 import numpy as np
@@ -183,6 +183,17 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
             "cwe_type_prob": batch_cwe_type_pred_prob}
 
 
+def main_desc(functions, cwe_ids):
+    for function, cwe_id in zip(functions, cwe_ids):
+        cwe_id = f'[CATEGORY] {cwe_id}'
+        model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
+        tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
+
+        inputs = tokenizer(function + cwe_id, return_tensors="pt", max_length=512, truncation=True)
+        summary_ids = model.generate(inputs['input_ids'], max_length=50, num_beams=4, early_stopping=True)
+        text = tokenizer.decode(summary_ids[0], skip_special_tokens=True)
+    return {"description": text}
+
 def to_numpy(tensor):
     """ get np input for onnx runtime model """
     return tensor.detach().cpu().numpy() if tensor.requires_grad else tensor.cpu().numpy()
@@ -193,8 +204,11 @@ if __name__ == "__main__":
     mode = sys.argv[1]
     code: list = []
 
-    for line in sys.stdin:
-        code = json.loads(line)
+    if mode != "description":
+        for line in sys.stdin:
+            code = json.loads(line)
+    else:
+        print(json.dumps(main_desc(code["functions"], code["cwe_ids"])))
 
     if mode == "line":
         print(json.dumps(main(code, False)))
