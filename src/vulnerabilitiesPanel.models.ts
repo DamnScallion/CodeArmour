@@ -1,6 +1,12 @@
-export type VulnerableFileType =
-  | {
-      name: string;
-      vulnerabilities: any[];
-    }
-  | undefined;
+export type VulnerabilityType = {
+  functionName: string;
+  line: number;
+  title: string;
+  description: string;
+  cweId?: string;
+};
+
+export type VulnerableFileType = {
+  name: string;
+  vulnerabilities: VulnerabilityType[];
+} | undefined;

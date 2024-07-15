@@ -2,7 +2,6 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from "vscode";
 import { VulnerabilitiesPanel } from "./vulnerabilitiesPanel";
-import { VulnerableFileType } from "./vulnerabilitiesPanel.models";
 import { DebugTypes, debugMessage } from "./VulDiagnostic.model";
 import { VulDiagnostic } from "./VulDiagnostic";
 import { Progress, ProgressStages, downloadEngine } from "./common";
@@ -25,12 +24,7 @@ export const progressEmitter = new Progress();
 let statusBarItem: vscode.StatusBarItem;
 let lock = false;
 const TYPE_WAIT_DELAY = 1500;
-export let cweXMLFile: string = path.join(
-  __dirname,
-  "..",
-  "resources",
-  "cwec_v4.8.xml",
-);
+export let cweXMLFile: string = path.join(__dirname, "..", "resources", "cwec_v4.8.xml");
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
@@ -41,8 +35,7 @@ export function activate(context: vscode.ExtensionContext) {
   debugMessage(DebugTypes.info, "Code Armour activated");
   debugMessage(DebugTypes.info, __dirname);
 
-  const diagnosticCollection =
-    vscode.languages.createDiagnosticCollection("Code Armour");
+  const diagnosticCollection = vscode.languages.createDiagnosticCollection("Code Armour");
   context.subscriptions.push(diagnosticCollection);
 
   let diagnosticsQueue: VulDiagnostic[] = [];
@@ -63,18 +56,12 @@ export function activate(context: vscode.ExtensionContext) {
               })
               .catch((err) => {
                 debugMessage(DebugTypes.error, err);
-                debugMessage(
-                  DebugTypes.info,
-                  "Error occured during initialisation. Retrying...",
-                );
+                debugMessage(DebugTypes.info, "Error occured during initialisation. Retrying...");
               });
           }
           lock = false;
         } else {
-          debugMessage(
-            DebugTypes.info,
-            "Extension initialisation already in progress",
-          );
+          debugMessage(DebugTypes.info, "Extension initialisation already in progress");
         }
         progressEmitter.emit("init", ProgressStages.analysisStart);
         break;
@@ -87,9 +74,7 @@ export function activate(context: vscode.ExtensionContext) {
                 element.ignore = true;
               });
             }
-            const vulDiagnostic = new VulDiagnostic(
-              vscode.window.activeTextEditor?.document,
-            );
+            const vulDiagnostic = new VulDiagnostic(vscode.window.activeTextEditor?.document);
             diagnosticsQueue.push(vulDiagnostic);
 
             await vulDiagnostic
@@ -117,67 +102,26 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
-  // // Defining a text decoration style
-  // let decoration = vscode.window.createTextEditorDecorationType({
-  //   borderWidth: "1px",
-  //   borderStyle: "solid",
-  //   overviewRulerColor: "red",
-  //   overviewRulerLane: vscode.OverviewRulerLane.Right,
-  //   light: {
-  //     borderColor: "red",
-  //   },
-  //   dark: {
-  //     borderColor: "red",
-  //   },
-  // });
+  context.subscriptions.push(
+    vscode.commands.registerCommand("extension.showVulnerabilities", () => {
+      VulnerabilitiesPanel.createOrShow(context.extensionUri);
+    })
+  );
 
-  // context.subscriptions.push(
-  //   vscode.commands.registerCommand("extension.showVulnerabilities", () => {
-  //     VulnerabilitiesPanel.createOrShow(context.extensionUri);
-  //   }),
-  // );
 
-  // async function findVulnerabilities(
-  //   activeEditor: vscode.TextEditor,
-  // ): Promise<VulnerableFileType> {
-  //   const code = activeEditor.document.getText();
-  //   try {
-  //     const vulnerabilities = await analyzeCode(code);
-  //     const filePath = activeEditor.document.uri.fsPath;
-  //     const workspaceFolder = vscode.workspace.getWorkspaceFolder(
-  //       activeEditor.document.uri,
-  //     );
-  //     if (!workspaceFolder) {
-  //       return undefined;
-  //     }
-  //     const workspacePath = workspaceFolder.uri.fsPath;
-  //     const relativePath = path.relative(workspacePath, filePath);
-  //     return { name: relativePath, vulnerabilities };
-  //   } catch (error) {
-  //     console.error("Failed to analyze code:", error);
-  //     return undefined;
-  //   }
-  // }
+  // Hover menu `Open CodeAemour` button
+  vscode.languages.registerHoverProvider("*", {
+    provideHover(document, position) {
+      const range = document.getWordRangeAtPosition(position);
 
-  // // Updates decoration on the error code. For now this is whatever is matching regEx. To be updated
-  // function updateDecorations(
-  //   vulnerabilities: any[],
-  //   activeEditor: vscode.TextEditor,
-  // ): void {
-  //   const line_numbers = vulnerabilities.map(
-  //     (vulnerability) => vulnerability[0],
-  //   );
+      const markdownString = new vscode.MarkdownString(
+        `[Open CodeArmour](command:extension.showVulnerabilities "Open CodeArmour")`
+      );
+      markdownString.isTrusted = true;
 
-  //   const errorDecorations: vscode.DecorationOptions[] = [];
-  //   line_numbers.forEach((line) => {
-  //     const lineNumber = Number(line);
-  //     const lineLength = activeEditor.document.lineAt(lineNumber).text.length;
-  //     const range = new vscode.Range(lineNumber, 0, lineNumber, lineLength);
-  //     const decoration = { range, hoverMessage: "Error Found" };
-  //     errorDecorations.push(decoration);
-  //   });
-  //   activeEditor.setDecorations(decoration, errorDecorations);
-  // }
+      return new vscode.Hover(markdownString, range);
+    },
+  });
 
   // When text document is modified
   let pause: NodeJS.Timeout;
@@ -186,10 +130,7 @@ export function activate(context: vscode.ExtensionContext) {
       clearTimeout(pause);
 
       pause = setTimeout(() => {
-        debugMessage(
-          DebugTypes.info,
-          "Typing stopped for " + TYPE_WAIT_DELAY + "ms",
-        );
+        debugMessage(DebugTypes.info, "Typing stopped for " + TYPE_WAIT_DELAY + "ms");
 
         progressEmitter.emit("init", ProgressStages.extensionInitStart);
       }, TYPE_WAIT_DELAY);
@@ -205,59 +146,10 @@ export function activate(context: vscode.ExtensionContext) {
   // When user changes document
   vscode.window.onDidChangeActiveTextEditor((e) => {
     debugMessage(DebugTypes.info, "Active text editor changed");
-    if (e?.document.languageId === "cpp") {
+    if (e?.document) {
       progressEmitter.emit("init", ProgressStages.extensionInitStart);
     }
   });
-
-  //   // Updates decoration when active editor changes
-  //   vscode.window.onDidChangeActiveTextEditor(
-  //     async (editor) => {
-  //       if (editor) {
-  //         const vulnerableFile = await findVulnerabilities(editor);
-  //         VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
-  //         if (vulnerableFile) {
-  //           updateDecorations(vulnerableFile.vulnerabilities, editor);
-  //         }
-  //       }
-  //     },
-  //     null,
-  //     context.subscriptions,
-  //   );
-
-  //   // Updates decoration when the document changes
-  //   vscode.workspace.onDidChangeTextDocument(
-  //     async (event) => {
-  //       if (
-  //         vscode.window.activeTextEditor &&
-  //         event.document === vscode.window.activeTextEditor.document
-  //       ) {
-  //         const vulnerableFile = await findVulnerabilities(
-  //           vscode.window.activeTextEditor,
-  //         );
-  //         VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
-  //         if (vulnerableFile) {
-  //           updateDecorations(
-  //             vulnerableFile.vulnerabilities,
-  //             vscode.window.activeTextEditor,
-  //           );
-  //         }
-  //       }
-  //     },
-  //     null,
-  //     context.subscriptions,
-  //   );
-
-  //   // Updates decorations on initial extension activation
-  //   if (vscode.window.activeTextEditor) {
-  //     const activeEditor = vscode.window.activeTextEditor;
-  //     findVulnerabilities(activeEditor).then((vulnerableFile) => {
-  //       if (vulnerableFile) {
-  //         VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
-  //         updateDecorations(vulnerableFile.vulnerabilities, activeEditor);
-  //       }
-  //     });
-  //   }
 }
 
 /**
@@ -270,41 +162,35 @@ async function init() {
 
   debugMessage(DebugTypes.info, "Config loaded, checking model and CWE list presence");
 
-  var downloadCandidates = [downloadCWEXML(), downloadModels(), downloadSubmodule()];  
+  var downloadCandidates = [downloadCWEXML(), downloadModels(), downloadSubmodule()];
 
-  await Promise.all(downloadCandidates)  
-    .then(() => {  
-      var end = new Date().getTime();  
-      debugMessage(  
-        DebugTypes.info,  
-        "Initialisation took " + (end - start) + "ms",  
-      );  
-      debugMessage(DebugTypes.info, "Model, CWE list and submodule successfully loaded");  
-      return Promise.resolve();  
-    })  
-    .catch((err) => {  
-      debugMessage(DebugTypes.error, err);  
-      return Promise.reject(err);  
-    });  
+  await Promise.all(downloadCandidates)
+    .then(() => {
+      var end = new Date().getTime();
+      debugMessage(DebugTypes.info, "Initialisation took " + (end - start) + "ms");
+      debugMessage(DebugTypes.info, "Model, CWE list and submodule successfully loaded");
+      return Promise.resolve();
+    })
+    .catch((err) => {
+      debugMessage(DebugTypes.error, err);
+      return Promise.reject(err);
+    });
 }
 
 /**
  * Verifies and updates the submodule if necessary
  */
 async function downloadSubmodule() {
-  const tokenizerPath = path.join(
-    __dirname,
-    "..",
-    "resources",
-    "inference-common",
-    "tokenizer"
-  );
+  const tokenizerPath = path.join(__dirname, "..", "resources", "inference-common", "tokenizer");
 
   try {
     await checkTokenizerPresence(tokenizerPath);
     debugMessage(DebugTypes.info, "Tokenizer files already present, skipping submodule update");
   } catch (err) {
-    debugMessage(DebugTypes.info, "Tokenizer files not found, initializing and updating submodule...");
+    debugMessage(
+      DebugTypes.info,
+      "Tokenizer files not found, initializing and updating submodule..."
+    );
 
     const repoRoot = await findGitRoot(__dirname);
     if (!repoRoot) {
@@ -393,30 +279,21 @@ async function downloadCWEXML() {
   // Download if no xml file found
   if (!fs.existsSync(zipPath) || files.length === 0) {
     // If zip file doesn't exist or no xml files found
-    debugMessage(
-      DebugTypes.info,
-      "cwec_latest.xml.zip not found, downloading...",
-    );
+    debugMessage(DebugTypes.info, "cwec_latest.xml.zip not found, downloading...");
     await downloadEngine(
       fs.createWriteStream(zipPath),
-      "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip",
+      "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
     )
       .then(() => {
         debugMessage(DebugTypes.info, "cwec_latest.xml.zip downloaded");
       })
       .catch((err) => {
-        debugMessage(
-          DebugTypes.error,
-          "Error occured while downloading cwec_latest.xml.zip",
-        );
+        debugMessage(DebugTypes.error, "Error occured while downloading cwec_latest.xml.zip");
         return Promise.reject(err);
       });
   } else if (files.length > 0) {
     // If xml file found
-    debugMessage(
-      DebugTypes.info,
-      "xml file already exists, skipping download...",
-    );
+    debugMessage(DebugTypes.info, "xml file already exists, skipping download...");
     files = fs
       .readdirSync(extractTarget)
       .filter((file: string) => file.endsWith(".xml"))
@@ -431,10 +308,7 @@ async function downloadCWEXML() {
 
   await extract(zipPath, { dir: extractTarget })
     .then(() => {
-      debugMessage(
-        DebugTypes.info,
-        "cwec_latest.xml.zip extracted at " + extractTarget.toString(),
-      );
+      debugMessage(DebugTypes.info, "cwec_latest.xml.zip extracted at " + extractTarget.toString());
       files = fs
         .readdirSync(extractTarget)
         .filter((file: string) => file.endsWith(".xml"))
@@ -444,10 +318,7 @@ async function downloadCWEXML() {
       return Promise.resolve();
     })
     .catch((err: any) => {
-      debugMessage(
-        DebugTypes.error,
-        "Error occured while extracting cwec_latest.xml.zip",
-      );
+      debugMessage(DebugTypes.error, "Error occured while extracting cwec_latest.xml.zip");
       return Promise.reject(err);
     });
 }
@@ -464,10 +335,7 @@ async function downloadModels() {
       if (err) {
         return console.error(err);
       }
-      debugMessage(
-        DebugTypes.info,
-        "Directory created successfully at " + path.join(modelPath),
-      );
+      debugMessage(DebugTypes.info, "Directory created successfully at " + path.join(modelPath));
     });
   }
 
@@ -479,10 +347,7 @@ async function downloadModels() {
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
 
   // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
-  const localInferenceData = path.resolve(
-    modelPath,
-    "local-inference-data.zip",
-  );
+  const localInferenceData = path.resolve(modelPath, "local-inference-data.zip");
 
   // Create subdirectory if specified and doesn't exist
   // if(config.resSubDir && !fs.existsSync(path.join(modelPath, config.resSubDir))){
@@ -505,13 +370,13 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(lineModelPath),
-        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/line_model.onnx",
-      ),
+        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/line_model.onnx"
+      )
     );
   } else {
     debugMessage(
       DebugTypes.info,
-      "line_model found at " + lineModelPath + ", skipping download...",
+      "line_model found at " + lineModelPath + ", skipping download..."
     );
   }
 
@@ -520,14 +385,11 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(sevModelPath),
-        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/sev_model.onnx",
-      ),
+        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/sev_model.onnx"
+      )
     );
   } else {
-    debugMessage(
-      DebugTypes.info,
-      "sev_model found at " + sevModelPath + ", skipping download...",
-    );
+    debugMessage(DebugTypes.info, "sev_model found at " + sevModelPath + ", skipping download...");
   }
 
   if (!fs.existsSync(cweModelPath)) {
@@ -535,14 +397,11 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(cweModelPath),
-        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/cwe_model.onnx",
-      ),
+        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/cwe_model.onnx"
+      )
     );
   } else {
-    debugMessage(
-      DebugTypes.info,
-      "cwe_model found at " + cweModelPath + ", skipping download...",
-    );
+    debugMessage(DebugTypes.info, "cwe_model found at " + cweModelPath + ", skipping download...");
   }
 
   await Promise.all(downloads)
