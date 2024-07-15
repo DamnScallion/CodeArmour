@@ -203,7 +203,7 @@ export function activate(context: vscode.ExtensionContext) {
   // When user changes document
   vscode.window.onDidChangeActiveTextEditor((e) => {
     debugMessage(DebugTypes.info, "Active text editor changed");
-    if (e?.document.languageId === "cpp") {
+    if (e?.document) {
       progressEmitter.emit("init", ProgressStages.extensionInitStart);
     }
   });

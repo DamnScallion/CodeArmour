@@ -14,7 +14,7 @@ export class VulnerabilitiesPanel {
   private readonly _extensionUri: vscode.Uri;
   private _disposables: vscode.Disposable[] = [];
   private readonly _panel: vscode.WebviewPanel;
-  private static _currentFile: VulnerableFileType;
+  private static _currentFile: VulnerableFileType = { name: "", vulnerabilities: [] }; // Default initialization
 
   // Shows panel if it exists, otherwise create one
   public static createOrShow(extensionUri: vscode.Uri) {
@@ -83,6 +83,7 @@ export class VulnerabilitiesPanel {
       command: "updateVulnerabilities",
       content: VulnerabilitiesPanel._currentFile,
     });
+    this._updateIcon();
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
@@ -131,6 +132,24 @@ export class VulnerabilitiesPanel {
         command: "updateVulnerabilities",
         content: VulnerabilitiesPanel._currentFile,
       });
+      VulnerabilitiesPanel.currentPanel._updateIcon();
     }
+  }
+
+  private _updateIcon() {
+    if (!VulnerabilitiesPanel._currentFile) {
+      return;
+    }
+
+    const hasVulnerabilities = VulnerabilitiesPanel._currentFile.vulnerabilities.length > 0;
+    const iconPath = hasVulnerabilities
+      ? vscode.Uri.joinPath(this._extensionUri, "media", "close.svg")
+      : vscode.Uri.joinPath(this._extensionUri, "media", "check.svg");
+
+    // Update the webview panel title icon
+    this._panel.iconPath = {
+      light: iconPath,
+      dark: iconPath,
+    };
   }
 }
