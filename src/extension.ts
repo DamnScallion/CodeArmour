@@ -102,32 +102,17 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
-  // // Defining a text decoration style
-  // let decoration = vscode.window.createTextEditorDecorationType({
-  //   borderWidth: "1px",
-  //   borderStyle: "solid",
-  //   overviewRulerColor: "red",
-  //   overviewRulerLane: vscode.OverviewRulerLane.Right,
-  //   light: {
-  //     borderColor: "red",
-  //   },
-  //   dark: {
-  //     borderColor: "red",
-  //   },
-  // });
-
   context.subscriptions.push(
     vscode.commands.registerCommand("extension.showVulnerabilities", () => {
       VulnerabilitiesPanel.createOrShow(context.extensionUri);
     })
   );
 
-  //   debugMessage(DebugTypes.info, `Context ${context.subscriptions}`);
 
+  // Hover menu `Open CodeAemour` button
   vscode.languages.registerHoverProvider("*", {
-    provideHover(document, position, token) {
+    provideHover(document, position) {
       const range = document.getWordRangeAtPosition(position);
-      const word = document.getText(range);
 
       const markdownString = new vscode.MarkdownString(
         `[Open CodeArmour](command:extension.showVulnerabilities "Open CodeArmour")`
@@ -137,48 +122,6 @@ export function activate(context: vscode.ExtensionContext) {
       return new vscode.Hover(markdownString, range);
     },
   });
-
-  // async function findVulnerabilities(
-  //   activeEditor: vscode.TextEditor,
-  // ): Promise<VulnerableFileType> {
-  //   const code = activeEditor.document.getText();
-  //   try {
-  //     const vulnerabilities = await analyzeCode(code);
-  //     const filePath = activeEditor.document.uri.fsPath;
-  //     const workspaceFolder = vscode.workspace.getWorkspaceFolder(
-  //       activeEditor.document.uri,
-  //     );
-  //     if (!workspaceFolder) {
-  //       return undefined;
-  //     }
-  //     const workspacePath = workspaceFolder.uri.fsPath;
-  //     const relativePath = path.relative(workspacePath, filePath);
-  //     return { name: relativePath, vulnerabilities };
-  //   } catch (error) {
-  //     console.error("Failed to analyze code:", error);
-  //     return undefined;
-  //   }
-  // }
-
-  // // Updates decoration on the error code. For now this is whatever is matching regEx. To be updated
-  // function updateDecorations(
-  //   vulnerabilities: any[],
-  //   activeEditor: vscode.TextEditor,
-  // ): void {
-  //   const line_numbers = vulnerabilities.map(
-  //     (vulnerability) => vulnerability[0],
-  //   );
-
-  //   const errorDecorations: vscode.DecorationOptions[] = [];
-  //   line_numbers.forEach((line) => {
-  //     const lineNumber = Number(line);
-  //     const lineLength = activeEditor.document.lineAt(lineNumber).text.length;
-  //     const range = new vscode.Range(lineNumber, 0, lineNumber, lineLength);
-  //     const decoration = { range, hoverMessage: "Error Found" };
-  //     errorDecorations.push(decoration);
-  //   });
-  //   activeEditor.setDecorations(decoration, errorDecorations);
-  // }
 
   // When text document is modified
   let pause: NodeJS.Timeout;
@@ -207,55 +150,6 @@ export function activate(context: vscode.ExtensionContext) {
       progressEmitter.emit("init", ProgressStages.extensionInitStart);
     }
   });
-
-  //   // Updates decoration when active editor changes
-  //   vscode.window.onDidChangeActiveTextEditor(
-  //     async (editor) => {
-  //       if (editor) {
-  //         const vulnerableFile = await findVulnerabilities(editor);
-  //         VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
-  //         if (vulnerableFile) {
-  //           updateDecorations(vulnerableFile.vulnerabilities, editor);
-  //         }
-  //       }
-  //     },
-  //     null,
-  //     context.subscriptions,
-  //   );
-
-  //   // Updates decoration when the document changes
-  //   vscode.workspace.onDidChangeTextDocument(
-  //     async (event) => {
-  //       if (
-  //         vscode.window.activeTextEditor &&
-  //         event.document === vscode.window.activeTextEditor.document
-  //       ) {
-  //         const vulnerableFile = await findVulnerabilities(
-  //           vscode.window.activeTextEditor,
-  //         );
-  //         VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
-  //         if (vulnerableFile) {
-  //           updateDecorations(
-  //             vulnerableFile.vulnerabilities,
-  //             vscode.window.activeTextEditor,
-  //           );
-  //         }
-  //       }
-  //     },
-  //     null,
-  //     context.subscriptions,
-  //   );
-
-  //   // Updates decorations on initial extension activation
-  //   if (vscode.window.activeTextEditor) {
-  //     const activeEditor = vscode.window.activeTextEditor;
-  //     findVulnerabilities(activeEditor).then((vulnerableFile) => {
-  //       if (vulnerableFile) {
-  //         VulnerabilitiesPanel.updateVulnerableFile(vulnerableFile);
-  //         updateDecorations(vulnerableFile.vulnerabilities, activeEditor);
-  //       }
-  //     });
-  //   }
 }
 
 /**
