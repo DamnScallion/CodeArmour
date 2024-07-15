@@ -184,14 +184,15 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
 
 
 def main_desc(functions, cwe_ids):
+    text = []
+    model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
+    tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
+
     for function, cwe_id in zip(functions, cwe_ids):
         cwe_id = f'[CATEGORY] {cwe_id}'
-        model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
-        tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
-
         inputs = tokenizer(function + cwe_id, return_tensors="pt", max_length=512, truncation=True)
         summary_ids = model.generate(inputs['input_ids'], max_length=50, num_beams=4, early_stopping=True)
-        text = tokenizer.decode(summary_ids[0], skip_special_tokens=True)
+        text.append(tokenizer.decode(summary_ids[0], skip_special_tokens=True))
     return {"description": text}
 
 def to_numpy(tensor):
