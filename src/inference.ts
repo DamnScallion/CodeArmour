@@ -8,7 +8,7 @@ const axios = require("axios");
 export interface Inference {
   line(list: Array<string>): Promise<any>;
   cwe(list: Array<string>): Promise<any>;
-  desc(list: {functions: Array<string>; cwe_ids: Array<string>}): Promise<any>;
+  desc(list: { functions: Array<string>; cwe_ids: Array<string> }): Promise<any>;
 }
 
 export class LocalInference implements Inference {
@@ -20,7 +20,7 @@ export class LocalInference implements Inference {
   scriptLocation: string = path.join(
     __dirname,
     "..",
-    "resources",
+    "resources"
     // "local-inference",
   );
 
@@ -33,7 +33,7 @@ export class LocalInference implements Inference {
 
     const shell = new PythonShell("local.py", {
       mode: "text",
-      args: ["line"], 
+      args: ["line"],
       scriptPath: this.scriptLocation,
     });
 
@@ -46,7 +46,7 @@ export class LocalInference implements Inference {
         let end = new Date().getTime();
         debugMessage(
           DebugTypes.info,
-          "Received response from python script in " + (end - start) + "ms",
+          "Received response from python script in " + (end - start) + "ms"
         );
         this.targetDiagnostic.predictions.line = JSON.parse(message);
         resolve(JSON.parse(message));
@@ -69,7 +69,7 @@ export class LocalInference implements Inference {
 
     const shell = new PythonShell("local.py", {
       mode: "text",
-      args: ["cwe"], 
+      args: ["cwe"],
       scriptPath: this.scriptLocation,
     });
 
@@ -82,7 +82,7 @@ export class LocalInference implements Inference {
         let end = new Date().getTime();
         debugMessage(
           DebugTypes.info,
-          "Received response from python script in " + (end - start) + "ms",
+          "Received response from python script in " + (end - start) + "ms"
         );
         this.targetDiagnostic.predictions.cwe = JSON.parse(message);
         resolve(JSON.parse(message));
@@ -95,8 +95,8 @@ export class LocalInference implements Inference {
       });
     });
   }
-
-  public async desc(list:{functions: Array<string>; cwe_ids: Array<string>}): Promise<any> {
+  
+  public async desc(list: { functions: Array<string>; cwe_ids: Array<string> }): Promise<any> {
     if (this.targetDiagnostic.ignore) {
       return Promise.resolve();
     }
@@ -118,10 +118,11 @@ export class LocalInference implements Inference {
         let end = new Date().getTime();
         debugMessage(
           DebugTypes.info,
-          "Received response from python script in " + (end - start) + "ms",
+          "Received response from python script in " + (end - start) + "ms"
         );
-        this.targetDiagnostic.predictions.desc = JSON.parse(message);
-        resolve(JSON.parse(message));
+        const parsedMessage = JSON.parse(message);
+        this.targetDiagnostic.predictions.desc = parsedMessage.description;
+        resolve(parsedMessage);
       });
 
       shell.end((err: any) => {
