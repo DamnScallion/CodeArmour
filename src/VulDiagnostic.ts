@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import * as path from "path"; 
+import * as path from "path";
 import { LocalInference } from "./inference";
 import { debugMessage, DebugTypes, FunctionsListType } from "./VulDiagnostic.model";
 import { cweXMLFile, fsa, parser, progressEmitter } from "./extension";
@@ -7,23 +7,8 @@ import { ProgressStages } from "./common";
 import { VulnerabilitiesPanel } from "./vulnerabilitiesPanel";
 import { VulnerableFileType, VulnerabilityType } from "./vulnerabilitiesPanel.models";
 
-
-// Function to collect vulnerabilities from diagnostics
-  function collectVulnerabilities(diagnostics: readonly vscode.Diagnostic[]): VulnerabilityType[] {
-  return diagnostics.map((diagnostic) => ({
-    functionName: diagnostic.source ?? "Unknown Function", // Function name
-    line: diagnostic.range.start.line + 1, // Line number
-    title: diagnostic.relatedInformation ? diagnostic.relatedInformation[1].message : "No Title", // Title
-    description: diagnostic.relatedInformation ? diagnostic.relatedInformation[0].message : "No Description", // Full description
-    cweId: diagnostic.relatedInformation ? diagnostic.relatedInformation[2].message : "Unknown CEW ID", // CWE ID
-  }));
-}
-
-
-  // Function to update the VulnerabilitiesPanel with current file's vulnerabilities
-  function updateVulnerabilitiesPanel(diagnosticCollection: vscode.DiagnosticCollection, uri: vscode.Uri) {
-  const diagnostics = diagnosticCollection.get(uri) ?? [];
-  const vulnerabilities = collectVulnerabilities(diagnostics);
+// Function to update the VulnerabilitiesPanel with current file's vulnerabilities
+function updateVulnerabilitiesPanel(uri: vscode.Uri, vulnerabilities: VulnerabilityType[]) {
   const vulnerableFile: VulnerableFileType = {
     name: path.basename(uri.fsPath),
     vulnerabilities: vulnerabilities,
@@ -45,6 +30,7 @@ export class VulDiagnostic {
   predictions: { [key: string]: any } = {
     line: [],
     cwe: [],
+    desc: [],
   };
 
   constructor(targetDocument?: vscode.TextDocument) {
@@ -76,8 +62,8 @@ export class VulDiagnostic {
       .then(() => {
         debugMessage(DebugTypes.info, "Finished constructing diagnostics");
 
-        // Update the vulnerabilities panel
-        updateVulnerabilitiesPanel(diagnosticCollection, this.targetDocument!.uri);
+        // const descriptions = this.predictions.desc;
+        // updateVulnerabilitiesPanel(diagnosticCollection, this.targetDocument!.uri, descriptions);
       })
       .catch((err) => {
         debugMessage(DebugTypes.error, err);
@@ -195,6 +181,19 @@ export class VulDiagnostic {
           debugMessage(DebugTypes.error, err);
           return Promise.reject(err);
         });
+
+      await inferenceEngine
+        .desc({
+          functions: this.functionsList.vulnFunctions,
+          cwe_ids: this.predictions.cwe.cwe_id,
+        })
+        .then(() => {
+          debugMessage(DebugTypes.info, "Descriptions generated");
+        })
+        .catch((err: string) => {
+          debugMessage(DebugTypes.error, err);
+          return Promise.reject(err);
+        });
     }
 
     var end = new Date().getTime();
@@ -223,6 +222,8 @@ export class VulDiagnostic {
 
     let cweList: any[] = [];
 
+    let vulnerabilities: VulnerabilityType[] = []; // Array to hold vulnerability details
+
     // Push cwe type and id of all vulnerable functions to cweList
     this.predictions.line.batch_vul_pred.forEach((element: any, i: number) => {
       if (element === 1) {
@@ -248,7 +249,10 @@ export class VulDiagnostic {
 
         // Check vulCount does not exceed the bounds of the cwe arrays
         if (vulCount >= this.predictions.cwe.cwe_id.length) {
-          debugMessage(DebugTypes.error, "VulCount exceeds bounds of cwe arrays for function index " + i);
+          debugMessage(
+            DebugTypes.error,
+            "VulCount exceeds bounds of cwe arrays for function index " + i
+          );
           return 0;
         }
 
@@ -303,7 +307,7 @@ export class VulDiagnostic {
         cweDescription = this.predictions.cwe.descriptions[vulCount];
 
         // Get function name
-        const functionName = this.functionsList.functions[i].split('(')[0].split(' ').pop();
+        const functionName = this.functionsList.functions[i].split("(")[0].split(" ").pop();
 
         const separator = " | ";
 
@@ -340,31 +344,6 @@ export class VulDiagnostic {
         // Pass function name to source param
         diagnostic.source = functionName;
 
-
-        // Use relatedInformation object to pass description, cweName and cweID
-        diagnostic.relatedInformation = [{
-          location: {
-            uri: vscode.Uri.parse(url),
-            range: range,
-          },
-          message: cweDescription,
-        },
-        {
-          location: {
-            uri: vscode.Uri.parse(url),
-            range: range,
-          },
-          message: cweName,
-        },
-        {
-          location: {
-            uri: vscode.Uri.parse(url),
-            range: range,
-          },
-          message: cweID,
-        }
-      ];
-
         // // Get the text at the range
         // const text = this.targetDocument?.getText(
         //   new vscode.Range(vulnLine, 0, vulnLine, line?.text.length ?? 0),
@@ -372,18 +351,31 @@ export class VulDiagnostic {
 
         diagnostics.push(diagnostic);
 
-        // const diagnosticDescription = new vscode.Diagnostic(
-        //   range,
-        //   cweDescription,
-        //   vscode.DiagnosticSeverity.Error
-        // );
+        const diagnosticDescription = new vscode.Diagnostic(
+          range,
+          cweDescription,
+          vscode.DiagnosticSeverity.Error
+        );
 
-        // diagnosticDescription.code = {
-        //   value: "More Details",
-        //   target: vscode.Uri.parse(url),
-        // };
+        diagnosticDescription.code = {
+          value: "More Details",
+          target: vscode.Uri.parse(url),
+        };
 
-        // diagnostics.push(diagnosticDescription);
+        diagnostics.push(diagnosticDescription);
+
+        // Construct vulnerability item for updating panel content
+        const vulnerability = {
+          functionName:
+            this.functionsList.functions[i].split("(")[0].split(" ").pop() ?? "Unknown Function", // Function name
+          line: vulnLine + 1, // Line number
+          title: cweName || "Detected Vulnerability", // CWE title
+          description: this.predictions.cwe.descriptions[vulCount] || "No CWE Description", // CWE description
+          cweId: this.predictions.cwe.cwe_id[vulCount] || "No CWE ID", // CWE ID
+          generatedDesc: this.predictions.desc[vulCount] || "No Generated Description Available", // Generated description from model
+        };
+
+        vulnerabilities.push(vulnerability);
 
         // Increase vulCount only if batch_vul_pred with class `1`, which means only take vulnerable function as account
         vulCount++;
@@ -391,6 +383,9 @@ export class VulDiagnostic {
     });
     diagnosticCollection.delete(this.targetDocument.uri);
     diagnosticCollection.set(this.targetDocument.uri, diagnostics);
+
+    // Call the function to update sidebar content
+    updateVulnerabilitiesPanel(this.targetDocument.uri, vulnerabilities);
 
     return 0;
   }
@@ -490,37 +485,55 @@ export class VulDiagnostic {
             let weaknessDescription: string = "";
             let weaknessName: string = "";
 
-            switch (element[0]) {
-              case "Base": {
-                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
-                  return obj.$.ID === element[1].toString();
-                });
-                weaknessDescription = weakness?.Description?.[0] || "";
-                weaknessName = weakness?.$.Name || "";
-                break;
-              }
-              case "Category": {
-                weakness = parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
-                  return obj.$.ID === element[1].toString();
-                });
-                weaknessDescription = weakness?.Summary?.[0] || "";
-                weaknessName = weakness?.$.Name || "";
-                break;
-              }
-              // Deprecated weaknesses are ignored for now to not disrupt the flow. Will need to fix later
-              case "Deprecated": {
-                weaknessDescription = "This vulnerability has been deprecated";
-                weaknessName = "Deprecated vulnerability";
-                break;
-              }
-              default: {
-                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
-                  return obj.$.ID === element[1].toString();
-                });
-                weaknessDescription = weakness?.Description?.[0] || "";
-                weaknessName = weakness?.$.Name || "";
-                break;
-              }
+            // switch (element[0]) {
+            //   case "Base": {
+            //     weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+            //       return obj.$.ID === element[1].toString();
+            //     });
+            //     weaknessDescription = weakness?.Description?.[0] || "";
+            //     weaknessName = weakness?.$.Name || "";
+            //     break;
+            //   }
+            //   case "Category": {
+            //     weakness = parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
+            //       return obj.$.ID === element[1].toString();
+            //     });
+            //     weaknessDescription = weakness?.Summary?.[0] || "";
+            //     weaknessName = weakness?.$.Name || "";
+            //     break;
+            //   }
+            //   // Deprecated weaknesses are ignored for now to not disrupt the flow. Will need to fix later
+            //   case "Deprecated": {
+            //     weaknessDescription = "This vulnerability has been deprecated";
+            //     weaknessName = "Deprecated vulnerability";
+            //     break;
+            //   }
+            //   default: {
+            //     weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+            //       return obj.$.ID === element[1].toString();
+            //     });
+            //     weaknessDescription = weakness?.Description?.[0] || "";
+            //     weaknessName = weakness?.$.Name || "";
+            //     break;
+            //   }
+            // }
+
+            // Find the weakness by ID in all possible sections
+            weakness =
+              parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+                return obj.$.ID === element[1].toString();
+              }) ||
+              parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
+                return obj.$.ID === element[1].toString();
+              });
+
+            if (weakness) {
+              weaknessDescription = weakness?.Description?.[0] || weakness?.Summary?.[0] || "";
+              weaknessName = weakness?.$.Name || "";
+            } else {
+              // Handle the case where the weakness is not found or is deprecated
+              weaknessDescription = "This vulnerability has been deprecated or is not found.";
+              weaknessName = "Deprecated or Unknown vulnerability";
             }
 
             weaknessDescriptions.push(weaknessDescription);

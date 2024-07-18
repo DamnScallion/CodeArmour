@@ -25,6 +25,7 @@
             <div class="vulnerabilityContent">
                 <p>${vulnerability.description}</p>
                 <p>CWE-ID: ${vulnerability.cweId}</p>
+                <p>Generated Description: ${vulnerability.generatedDesc}</p>
             </div>
         </details>
     `

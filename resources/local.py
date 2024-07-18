@@ -201,17 +201,13 @@ def to_numpy(tensor):
 
 
 if __name__ == "__main__":
-
     mode = sys.argv[1]
-    code: list = []
-
     if mode != "description":
-        for line in sys.stdin:
-            code = json.loads(line)
+        code = json.loads(sys.stdin.read())
+        if mode == "line":
+            print(json.dumps(main(code, False)))
+        elif mode == "cwe":
+            print(json.dumps(main_cwe(code, False)))
     else:
-        print(json.dumps(main_desc(code["functions"], code["cwe_ids"])))
-
-    if mode == "line":
-        print(json.dumps(main(code, False)))
-    elif mode == "cwe":
-        print(json.dumps(main_cwe(code, False)))
+        data = json.loads(sys.stdin.read())
+        print(json.dumps(main_desc(data["functions"], data["cwe_ids"])))
