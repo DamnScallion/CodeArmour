@@ -7,7 +7,6 @@ import { ProgressStages } from "./common";
 import { VulnerabilitiesPanel } from "./vulnerabilitiesPanel";
 import { VulnerableFileType, VulnerabilityType } from "./vulnerabilitiesPanel.models";
 
-
 // Function to update the VulnerabilitiesPanel with current file's vulnerabilities
 function updateVulnerabilitiesPanel(uri: vscode.Uri, vulnerabilities: VulnerabilityType[]) {
   const vulnerableFile: VulnerableFileType = {
@@ -486,37 +485,55 @@ export class VulDiagnostic {
             let weaknessDescription: string = "";
             let weaknessName: string = "";
 
-            switch (element[0]) {
-              case "Base": {
-                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
-                  return obj.$.ID === element[1].toString();
-                });
-                weaknessDescription = weakness?.Description?.[0] || "";
-                weaknessName = weakness?.$.Name || "";
-                break;
-              }
-              case "Category": {
-                weakness = parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
-                  return obj.$.ID === element[1].toString();
-                });
-                weaknessDescription = weakness?.Summary?.[0] || "";
-                weaknessName = weakness?.$.Name || "";
-                break;
-              }
-              // Deprecated weaknesses are ignored for now to not disrupt the flow. Will need to fix later
-              case "Deprecated": {
-                weaknessDescription = "This vulnerability has been deprecated";
-                weaknessName = "Deprecated vulnerability";
-                break;
-              }
-              default: {
-                weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
-                  return obj.$.ID === element[1].toString();
-                });
-                weaknessDescription = weakness?.Description?.[0] || "";
-                weaknessName = weakness?.$.Name || "";
-                break;
-              }
+            // switch (element[0]) {
+            //   case "Base": {
+            //     weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+            //       return obj.$.ID === element[1].toString();
+            //     });
+            //     weaknessDescription = weakness?.Description?.[0] || "";
+            //     weaknessName = weakness?.$.Name || "";
+            //     break;
+            //   }
+            //   case "Category": {
+            //     weakness = parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
+            //       return obj.$.ID === element[1].toString();
+            //     });
+            //     weaknessDescription = weakness?.Summary?.[0] || "";
+            //     weaknessName = weakness?.$.Name || "";
+            //     break;
+            //   }
+            //   // Deprecated weaknesses are ignored for now to not disrupt the flow. Will need to fix later
+            //   case "Deprecated": {
+            //     weaknessDescription = "This vulnerability has been deprecated";
+            //     weaknessName = "Deprecated vulnerability";
+            //     break;
+            //   }
+            //   default: {
+            //     weakness = parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+            //       return obj.$.ID === element[1].toString();
+            //     });
+            //     weaknessDescription = weakness?.Description?.[0] || "";
+            //     weaknessName = weakness?.$.Name || "";
+            //     break;
+            //   }
+            // }
+
+            // Find the weakness by ID in all possible sections
+            weakness =
+              parsed.Weakness_Catalog.Weaknesses[0].Weakness.find((obj: any) => {
+                return obj.$.ID === element[1].toString();
+              }) ||
+              parsed.Weakness_Catalog.Categories[0].Category.find((obj: any) => {
+                return obj.$.ID === element[1].toString();
+              });
+
+            if (weakness) {
+              weaknessDescription = weakness?.Description?.[0] || weakness?.Summary?.[0] || "";
+              weaknessName = weakness?.$.Name || "";
+            } else {
+              // Handle the case where the weakness is not found or is deprecated
+              weaknessDescription = "This vulnerability has been deprecated or is not found.";
+              weaknessName = "Deprecated or Unknown vulnerability";
             }
 
             weaknessDescriptions.push(weaknessDescription);
