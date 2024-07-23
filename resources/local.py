@@ -195,8 +195,7 @@ def main(code: list, gpu: bool = False) -> dict:
     test_dataset = TextDataset(tokenizer, code, block_size)
 
     model_input, prob, attentions = test_pred(model, tokenizer, test_dataset, code, best_threshold=0.5)
-
-    
+   
     #input_obj = tokenize_single_function(code[0], tokenizer, block_size, 0)
     #out_tokens = input_obj.input_tokens
 
