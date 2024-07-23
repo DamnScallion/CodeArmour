@@ -339,12 +339,16 @@ async function downloadModels() {
     });
   }
 
+  // BIN file of Binary Classifier LineVul Model
+  const binLineModelPath = path.resolve(modelPath, "12heads_linevul_model.bin")
+
   // const lineModelPath = path.resolve(modelPath, config.resSubDir,'line_model.onnx');
   const lineModelPath = path.resolve(modelPath, "line_model.onnx");
   // const sevModelPath = path.resolve(modelPath,config.resSubDir ,'sev_model.onnx');
   const sevModelPath = path.resolve(modelPath, "sev_model.onnx");
   // const cweModelPath = path.resolve(modelPath,config.resSubDir ,'cwe_model.onnx');
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
+
 
   // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
   const localInferenceData = path.resolve(modelPath, "local-inference-data.zip");
@@ -364,6 +368,56 @@ async function downloadModels() {
 
   // const extractTarget = path.resolve(modelPath, config.resSubDir);
   const extractTarget = path.resolve(modelPath);
+
+  const driveId = '1oodyQqRb9jEcvLMVVKILmu8qHyNwd-zH';
+  const googleDriveURL_start = 'https://drive.google.com/uc?export=download?';
+  const driveURL = 'https://drive.usercontent.google.com/download?id=1oodyQqRb9jEcvLMVVKILmu8qHyNwd-zH&authuser=0&confirm=t&uuid=efba3dce-f201-4d88-ae46-cc30e5d85baf&at=APZUnTX19TffqftPm7Atk6WnPHBl%3A1721701920694'
+
+  
+async function downloadFile(url:string, dest:string) {
+  const writer = fs.createWriteStream(dest);
+  const downloadUrl = driveURL;
+
+  console.log("Final Download URL:", downloadUrl);
+
+  try {
+    const response = await axios({
+      url: downloadUrl,
+      method: 'GET',
+      responseType: 'stream',
+      timeout: 900000,
+    });
+    console.log("Response Status Code:", response.status);
+    response.data.pipe(writer);
+
+    return new Promise<void>((resolve, reject) => {
+      writer.on('finish', () => {
+       resolve();
+      });
+      writer.on('error', (err:any) => {
+        console.error("File write error:", err.message);
+        reject(err);
+      });
+    });
+  } catch (error) {
+    throw new Error('Failed to download file: ${error.message}');
+  }
+}
+
+  (async () => {
+    if (!fs.existsSync(binLineModelPath)) {
+      debugMessage(DebugTypes.info, "bin file of linevul model not found, downloading...");
+      try {
+        //const confirmToken = await getConfirmationToken(googleDriveURL);
+        await downloadFile(driveURL, binLineModelPath);
+        debugMessage(DebugTypes.info, "Download completed.");
+      } catch (error) {
+        debugMessage(DebugTypes.error, 'Download failed: ${error.message}');
+      }
+    } else {
+      debugMessage(DebugTypes.info, "bin model found at " + binLineModelPath + ", skipping download...");
+    }
+  })();
 
   if (!fs.existsSync(lineModelPath)) {
     debugMessage(DebugTypes.info, "line_model not found, downloading...");

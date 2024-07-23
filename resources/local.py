@@ -1,13 +1,154 @@
 import json
 import sys
 from transformers import RobertaTokenizer, T5ForConditionalGeneration, T5Config, AutoModelForSeq2SeqLM, AutoTokenizer
+from transformers import (WEIGHTS_NAME, get_linear_schedule_with_warmup,
+                          RobertaConfig, RobertaForSequenceClassification, RobertaTokenizer)
+from torch.utils.data import DataLoader, Dataset, SequentialSampler
 import torch
 import onnxruntime
 import numpy as np
 import pickle
 import os
+import torch.nn as nn
+from torch.nn import CrossEntropyLoss
 
 path = os.path.dirname(os.path.realpath(__file__))
+
+class RobertaClassificationHead(nn.Module):
+    """Head for sentence-level classification tasks."""
+    def __init__(self, config):
+        super().__init__()
+        self.dense = nn.Linear(config.hidden_size, config.hidden_size)
+        self.dropout = nn.Dropout(config.hidden_dropout_prob)
+        self.out_proj = nn.Linear(config.hidden_size, 2)
+
+    def forward(self, features, **kwargs):
+        x = features[:, 0, :]  # take <s> token (equiv. to [CLS])
+        x = self.dropout(x)
+        x = self.dense(x)
+        x = torch.tanh(x)
+        x = self.dropout(x)
+        x = self.out_proj(x)
+        return x
+        
+class Model(RobertaForSequenceClassification):   
+    def __init__(self, encoder, config, tokenizer):
+        super(Model, self).__init__(config=config)
+        self.encoder = encoder
+        self.tokenizer = tokenizer
+        self.classifier = RobertaClassificationHead(config)
+    
+        
+    def forward(self, input_embed=None, labels=None, output_attentions=False, input_ids=None):
+        if output_attentions:
+            if input_ids is not None:
+                outputs = self.encoder.roberta(input_ids, attention_mask=input_ids.ne(1), output_attentions=output_attentions)
+            else:
+                outputs = self.encoder.roberta(inputs_embeds=input_embed, output_attentions=output_attentions)
+            attentions = outputs.attentions
+            last_hidden_state = outputs.last_hidden_state
+            logits = self.classifier(last_hidden_state)
+            prob = torch.softmax(logits, dim=-1)
+            if labels is not None:
+                loss_fct = CrossEntropyLoss()
+                loss = loss_fct(logits, labels)
+                return loss, prob, attentions
+            else:
+                return prob, attentions
+        else:
+            if input_ids is not None:
+                outputs = self.encoder.roberta(input_ids, attention_mask=input_ids.ne(1), output_attentions=output_attentions)[0]
+            else:
+                outputs = self.encoder.roberta(inputs_embeds=input_embed, output_attentions=output_attentions)[0]
+            logits = self.classifier(outputs)
+            prob = torch.softmax(logits, dim=-1)
+            if labels is not None:
+                loss_fct = CrossEntropyLoss()
+                loss = loss_fct(logits, labels)
+                return loss, prob
+            else:
+                return prob
+
+
+class InputFeatures(object):
+    def __init__(self,input_tokens,input_ids, label):
+        self.input_tokens = input_tokens
+        self.input_ids = input_ids
+        self.label = label
+
+def tokenize_single_function(func, tokenizer, block_size, label):
+    
+    code_tokens = tokenizer.tokenize(str(func))[:block_size-2]
+    source_tokens = [tokenizer.cls_token] + code_tokens + [tokenizer.sep_token]
+    source_ids = tokenizer.convert_tokens_to_ids(source_tokens)
+    padding_length = block_size - len(source_ids)
+    source_ids += [tokenizer.pad_token_id] * padding_length
+    return InputFeatures(source_tokens, source_ids, label)
+
+
+class TextDataset(Dataset):
+    def __init__(self, tokenizer, functions, block_size):
+        self.examples = []
+        for i in range(len(functions)):
+            label = 0
+            self.examples.append(tokenize_single_function(functions[i], tokenizer, block_size, label))
+
+
+    def __len__(self):
+        return len(self.examples)
+
+    def __getitem__(self, i):       
+        return torch.tensor(self.examples[i].input_ids),torch.tensor(0)
+
+
+def tokenize_all_functions(functions, tokenizer, block_size):
+    tokenized_functions = []
+    for i in range(len(functions)):
+        tokenized_functions.append(tokenize_single_function(functions[i], tokenizer, block_size))
+    return tokenized_functions
+
+def test_pred(model, tokenizer, test_dataset, functions, best_threshold=0.5):
+    test_sampler = SequentialSampler(test_dataset)
+    test_dataloader = DataLoader(test_dataset, sampler=test_sampler, batch_size=1, num_workers=0)
+    #print("GOT IN HERE!!!!")
+    #print(test_dataset)
+    eval_loss = 0.0
+    nb_eval_steps = 0
+    model.eval()
+    logits=[]
+    all_attentions = []  
+    input_ids_list = []
+    for batch in test_dataloader:
+        #print(batch[0].shape)
+        #inputs_ids = batch.to(torch.device('cpu'))
+        (inputs_ids, labels) = [x.to(torch.device('cpu')) for x in batch]
+        input_ids_list.append(inputs_ids)
+        #print('SHAPE', inputs_ids.shape)
+        #print('LABELS', type(label), label)
+        with torch.no_grad():
+            lm_loss, logit, attentions = model(input_ids=inputs_ids, labels=labels, output_attentions=True)
+            eval_loss += lm_loss.mean().item()
+            logits.append(logit.cpu().numpy())
+            #print(len(attentions))
+            mean_attentions = []
+            for i in range(len(attentions)):
+                #print(attentions[i].shape)
+                mean_att = attentions[i].mean(dim=1, keepdim=True)
+                #print(type(result), result.shape)
+                mean_attentions.append(mean_att)
+            #print(len(result_attentions))
+            all_attentions.append(mean_attentions)
+        nb_eval_steps += 1
+
+    model_input = torch.cat(input_ids_list, dim=0)
+    logits = np.concatenate(logits, 0)
+    n = len(all_attentions)
+    output_attentions = np.stack([np.stack([tensor.numpy() for tensor in inner_list])
+    for inner_list in all_attentions])
+    output_attentions = output_attentions.squeeze(axis=(2, 3))
+
+    return model_input, logits, output_attentions
+
 
 def main(code: list, gpu: bool = False) -> dict:
     """Generate vulnerability predictions and line scores.
@@ -24,6 +165,7 @@ def main(code: list, gpu: bool = False) -> dict:
         "batch_vul_pred_prob" stores a list of vulnerability prediction probabilities [0.89, 0.75, ...] corresponding to "batch_vul_pred"
         "batch_line_scores" stores line scores as a 2D list [[att_score_0, att_score_1, ..., att_score_n], ...]
     """
+    '''
     provider = ["CPUExecutionProvider"]
     # load tokenizer
     tokenizer = RobertaTokenizer.from_pretrained(path + "/inference-common/tokenizer")
@@ -34,6 +176,29 @@ def main(code: list, gpu: bool = False) -> dict:
     # compute ONNX Runtime output prediction
     ort_inputs = {ort_session.get_inputs()[0].name: to_numpy(model_input)}
     prob, attentions = ort_session.run(None, ort_inputs)
+    '''
+
+    config = RobertaConfig.from_pretrained('microsoft/codebert-base')
+    config.num_labels = 1
+    ## POSSIBLE VALUES : 1, 2, 3, 4, 6, 8, 12
+    config.num_attention_heads = 6
+    
+    tokenizer = RobertaTokenizer.from_pretrained('microsoft/codebert-base')
+    model = RobertaForSequenceClassification.from_pretrained('microsoft/codebert-base', config=config, ignore_mismatched_sizes=True)    
+    model = Model(model, config, tokenizer)
+    block_size = 512
+    model_size = os.path.getsize(path + '/models/12heads_linevul_model.bin')
+     
+    model.load_state_dict(torch.load(path + '/models/12heads_linevul_model.bin', map_location=torch.device('cpu')), strict=False)
+    model.to(torch.device('cpu'))
+
+    test_dataset = TextDataset(tokenizer, code, block_size)
+
+    model_input, prob, attentions = test_pred(model, tokenizer, test_dataset, code, best_threshold=0.5)
+   
+    #input_obj = tokenize_single_function(code[0], tokenizer, block_size, 0)
+    #out_tokens = input_obj.input_tokens
+
     # prepare token for attention line score mapping
     batch_tokens = []
     for mini_batch in model_input.tolist():

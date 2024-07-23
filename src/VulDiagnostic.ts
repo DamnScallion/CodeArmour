@@ -123,8 +123,8 @@ export class VulDiagnostic {
         var block: string = "";
         for (var i = element.range.start.line; i <= element.range.end.line; i++) {
           // Remove whitespace at the start of the line
-          block += lines[i].replace(/^\s+/g, "");
-          // block += lines[i];
+          //block += lines[i].replace(/^\s+/g, "");
+          block += lines[i];
           if (i !== element.range.end.line) {
             block += "\n";
           }
@@ -235,6 +235,8 @@ export class VulDiagnostic {
       }
     });
 
+    //console.log('VulDiagnostic.ts: no. of vulnerable functions:'+ vulCount);
+
     // Reset vulCount for diagnostics construction
     vulCount = 0;
 
@@ -297,6 +299,8 @@ export class VulDiagnostic {
         const url = "https://cwe.mitre.org/data/definitions/" + cweID.substring(4) + ".html";
 
         const vulnLine = lineScoreShiftMapped[0][0];
+
+        //console.log('Vulnerable line dtected:'+ vulnLine);
 
         const lines = this.targetDocument?.getText().split("\n") ?? [];
 
