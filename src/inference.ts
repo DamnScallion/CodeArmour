@@ -12,7 +12,7 @@ export interface Inference {
 }
 
 export class LocalInference implements Inference {
-  targetDiagnostic: VulDiagnostic;
+  targetDiagnostic: VulDiagnostic;                                                                                    
 
   constructor(targetDiagnostic: VulDiagnostic) {
     this.targetDiagnostic = targetDiagnostic;
