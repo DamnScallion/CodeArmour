@@ -147,7 +147,6 @@ def test_pred(model, tokenizer, test_dataset, functions, best_threshold=0.5):
     for inner_list in all_attentions])
     output_attentions = output_attentions.squeeze(axis=(2, 3))
 
-
     return model_input, logits, output_attentions
 
 
@@ -181,22 +180,15 @@ def main(code: list, gpu: bool = False) -> dict:
 
     config = RobertaConfig.from_pretrained('microsoft/codebert-base')
     config.num_labels = 1
-    config.num_attention_heads = 12
+    ## POSSIBLE VALUES : 1, 2, 3, 4, 6, 8, 12
+    config.num_attention_heads = 6
     
     tokenizer = RobertaTokenizer.from_pretrained('microsoft/codebert-base')
     model = RobertaForSequenceClassification.from_pretrained('microsoft/codebert-base', config=config, ignore_mismatched_sizes=True)    
     model = Model(model, config, tokenizer)
     block_size = 512
     model_size = os.path.getsize(path + '/models/12heads_linevul_model.bin')
-    ## if the model is incomplete
-    if model_size < 997349335:
-        ic_batch_vul_pred = [0]*len(code)
-        ic_batch_vul_pred_prob = [0]*len(code)
-        ic_batch_line_scores = [[-1.0]] *len(code)
-        return {"batch_vul_pred": ic_batch_vul_pred, "batch_vul_pred_prob": ic_batch_vul_pred_prob,
-            "batch_line_scores": ic_batch_line_scores}
-    ########
- 
+     
     model.load_state_dict(torch.load(path + '/models/12heads_linevul_model.bin', map_location=torch.device('cpu')), strict=False)
     model.to(torch.device('cpu'))
 
