@@ -15,7 +15,6 @@ export const axios = require("axios");
 export const fs = require("fs");
 export const path = require("path");
 export const fsa = require("fs/promises");
-// const formdata = require('form-data');
 export const extract = require("extract-zip");
 export const parser = require("xml2js");
 
@@ -344,25 +343,12 @@ async function downloadModels() {
 
   // const lineModelPath = path.resolve(modelPath, config.resSubDir,'line_model.onnx');
   const lineModelPath = path.resolve(modelPath, "line_model.onnx");
-  // const sevModelPath = path.resolve(modelPath,config.resSubDir ,'sev_model.onnx');
-  const sevModelPath = path.resolve(modelPath, "sev_model.onnx");
   // const cweModelPath = path.resolve(modelPath,config.resSubDir ,'cwe_model.onnx');
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
 
 
   // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
   const localInferenceData = path.resolve(modelPath, "local-inference-data.zip");
-
-  // Create subdirectory if specified and doesn't exist
-  // if(config.resSubDir && !fs.existsSync(path.join(modelPath, config.resSubDir))){
-  // 	fs.mkdirSync(path.join(modelPath, config.resSubDir), (err: any) => {
-  // 		if (err) {
-  // 			return console.error(err);
-  // 		}
-  // 		debugMessage(DebugTypes.info, "Directory created successfully at " + (path.join(modelPath, config.resSubDir)));
-  // 	}
-  // 	);
-  // }
 
   var downloads = [];
 
@@ -432,18 +418,6 @@ async function downloadFile(url:string, dest:string) {
       DebugTypes.info,
       "line_model found at " + lineModelPath + ", skipping download..."
     );
-  }
-
-  if (!fs.existsSync(sevModelPath)) {
-    debugMessage(DebugTypes.info, "sev_model not found, downloading...");
-    downloads.push(
-      downloadEngine(
-        fs.createWriteStream(sevModelPath),
-        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/sev_model.onnx"
-      )
-    );
-  } else {
-    debugMessage(DebugTypes.info, "sev_model found at " + sevModelPath + ", skipping download...");
   }
 
   if (!fs.existsSync(cweModelPath)) {
