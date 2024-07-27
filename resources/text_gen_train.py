@@ -7,44 +7,46 @@ import torch.optim as optim
 from tqdm import tqdm
 import logging
 import os
+import spacy
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 class Args:
     def __init__(self):
-        self.train_data_file = '../data/dataset/train.csv'
-        self.eval_data_file = '../data/dataset/val.csv'
-        self.test_data_file = '../data/dataset/test.csv'
+        self.train_data_file = '/content/drive/MyDrive/9900training/train.csv'
+        self.eval_data_file = '/content/drive/MyDrive/9900training/val.csv'
+        self.test_data_file = '/content/drive/MyDrive/9900training/test.csv'
         self.block_size = 512
         self.train_batch_size = 8
         self.val_batch_size = 8
         self.epochs = 1
-        # quick test
-        self.sample_size = 50
+        # # quick test
+        # self.sample_size = 50
 
 args = Args()
 
 model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
 tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
 
-device = torch.device("cpu")
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model.to(device)
 
+
 class InputFeatures(object):
-    def __init__(self, input_tokens, input_ids, cwe_ids, descs):
+    def __init__(self, input_tokens, input_ids, descs):
         self.input_tokens = input_tokens
         self.input_ids = input_ids
-        self.cwe_ids = cwe_ids
         self.descs = descs
 
-def convert_examples_to_features(func, cwe_id, desc, tokenizer, args):
-    code_tokens = tokenizer.tokenize(str(func))[:args.block_size-2]
-    source_tokens = code_tokens
+def convert_examples_to_features(func, desc, tokenizer, args):
+    source_tokens = tokenizer.tokenize(str(func))[:args.block_size-2]
+    # deleted that part because we dont know the details of t5 tokenizer, that 
+    # is particularlly for codebert
     source_ids = tokenizer.convert_tokens_to_ids(source_tokens)
     padding_length = args.block_size - len(source_ids)
     source_ids += [tokenizer.pad_token_id] * padding_length
-    return InputFeatures(source_tokens, source_ids, str(cwe_id), str(desc))
+    return InputFeatures(source_tokens, source_ids, str(desc))
 
 class CodeToTextDataset(Dataset):
     def __init__(self, tokenizer, args, file_type):
@@ -56,14 +58,13 @@ class CodeToTextDataset(Dataset):
             file_path = args.test_data_file
 
         self.examples = []
-        # df = pd.read_csv(file_path)
+        df = pd.read_csv(file_path)
         # quick testing
-        df = pd.read_csv(file_path).sample(n=args.sample_size)
+        # df = pd.read_csv(file_path).sample(n=args.sample_size)
         funcs = df["vulnerable_code"].tolist()
-        cwe_ids = df["CWE_ID"].tolist()
         descs = df["Explanation_of_Vulnerability_In_Context"].tolist()
         for i in tqdm(range(len(funcs)), desc="Loading data"):
-            self.examples.append(convert_examples_to_features(funcs[i], cwe_ids[i], descs[i], tokenizer, args))
+            self.examples.append(convert_examples_to_features(funcs[i],descs[i], tokenizer, args))
         if file_type == "train":
             for example in self.examples[:3]:
                 logger.info("*** Example ***")
@@ -79,7 +80,6 @@ class CodeToTextDataset(Dataset):
         return {
             'input_ids': torch.tensor(example.input_ids, dtype=torch.long),
             'desc': torch.tensor(tokenizer.encode(example.descs, padding='max_length', truncation=True, max_length=args.block_size), dtype=torch.long),
-            'cwe_id': torch.tensor(tokenizer.encode(example.cwe_ids, padding='max_length', truncation=True, max_length=args.block_size), dtype=torch.long)
         }
 
 def train(train_dataset, model, args, tokenizer):
@@ -105,6 +105,9 @@ def train(train_dataset, model, args, tokenizer):
             scheduler.step()
             
             print(f'Epoch: {epoch}, Loss: {loss.item()}')
+    model_to_save = model.module if hasattr(model,'module') else model 
+    torch.save(model_to_save.state_dict(), '/content/drive/MyDrive/9900training/custom_train_t5.bin')
+
 
 def test(test_dataset, model, tokenizer, args):
     test_sampler = SequentialSampler(test_dataset)
@@ -126,9 +129,30 @@ def test(test_dataset, model, tokenizer, args):
         logger.info(f"Predicted Description: {predicted_desc}")
         print(f"True Description: {true_desc_decoded}")
         print(f"Predicted Description: {predicted_desc}")    
-    # model_to_save = model.module if hasattr(model,'module') else model 
-    # torch.save(model_to_save.state_dict(), '/models/custom_train_t5.bin')
 
+
+def test_model(test_dataset, tokenizer, args):
+    path_to_model = '/content/drive/MyDrive/9900training/custom_train_t5.bin'
+    model.load_state_dict(torch.load(path_to_model))
+    test_sampler = SequentialSampler(test_dataset)
+    test_dataloader = DataLoader(test_dataset, sampler=test_sampler, batch_size=1, num_workers=0)
+
+    model.eval()
+    total_loss = 0
+    for batch in tqdm(test_dataloader, desc="Testing"):
+        input_ids = batch['input_ids'].to(device)
+        true_desc = batch['desc'].to(device)
+
+        with torch.no_grad():
+            outputs = model.generate(input_ids=input_ids, max_length=args.block_size)
+
+        predicted_desc = tokenizer.decode(outputs[0], skip_special_tokens=True)
+        true_desc_decoded = tokenizer.decode(true_desc[0], skip_special_tokens=True)
+
+        logger.info(f"True Description: {true_desc_decoded}")
+        logger.info(f"Predicted Description: {predicted_desc}")
+        print(f"True Description: {true_desc_decoded}")
+        print(f"Predicted Description: {predicted_desc}")   
 
 def evaluate(val_dataset, model, args, tokenizer):
     val_sampler = SequentialSampler(val_dataset)
@@ -165,3 +189,6 @@ test(test_dataset, model, tokenizer, args)
 
 val_dataset = CodeToTextDataset(tokenizer, args, 'eval')
 evaluate(val_dataset, model, args, tokenizer)
+
+# test_dataset = CodeToTextDataset(tokenizer, args, 'test')
+# test_model(test_dataset, tokenizer, args)
