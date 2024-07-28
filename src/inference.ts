@@ -8,7 +8,7 @@ const axios = require("axios");
 export interface Inference {
   line(list: Array<string>): Promise<any>;
   cwe(list: Array<string>): Promise<any>;
-  desc(list: { functions: Array<string>; cwe_ids: Array<string> }): Promise<any>;
+  desc(list: Array<string>): Promise<any>;
 }
 
 export class LocalInference implements Inference {
@@ -98,7 +98,7 @@ export class LocalInference implements Inference {
     });
   }
   
-  public async desc(list: { functions: Array<string>; cwe_ids: Array<string> }): Promise<any> {
+  public async desc(list: Array<string>): Promise<any> {
     if (this.targetDiagnostic.ignore) {
       return Promise.resolve();
     }
@@ -122,9 +122,8 @@ export class LocalInference implements Inference {
           DebugTypes.info,
           "Received response from python script in " + (end - start) + "ms"
         );
-        const parsedMessage = JSON.parse(message);
-        this.targetDiagnostic.predictions.desc = parsedMessage.description;
-        resolve(parsedMessage);
+        this.targetDiagnostic.predictions.cwe = JSON.parse(message);
+        resolve(JSON.parse(message));
       });
 
       shell.end((err: any) => {

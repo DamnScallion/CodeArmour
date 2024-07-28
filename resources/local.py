@@ -350,9 +350,8 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
 
 def main_desc(functions):
     text = []
-    path_to_model = 'resources/models/desc_model.bin'    
     model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
-    model.load_state_dict(torch.load(path_to_model, map_location=torch.device('cpu')))
+    model.load_state_dict(torch.load(path + '/models/desc_model.bin' ))
     tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
 
     model.to('cpu')
@@ -370,12 +369,10 @@ def to_numpy(tensor):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    if mode != "description":
-        code = json.loads(sys.stdin.read())
-        if mode == "line":
-            print(json.dumps(main(code, False)))
-        elif mode == "cwe":
-            print(json.dumps(main_cwe(code, False)))
-    else:
-        data = json.loads(sys.stdin.read())
-        print(json.dumps(main_desc(data["functions"], data["cwe_ids"])))
+    code = json.loads(sys.stdin.read())
+    if mode == "line":
+        print(json.dumps(main(code, False)))
+    elif mode == "cwe":
+        print(json.dumps(main_cwe(code, False)))
+    elif mode == "description":
+        print(json.main_desc(main_desc(code, False)))
