@@ -487,7 +487,7 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(descModelPath),
-        "https://drive.google.com/uc?export=download&id=1-3mBoR-eArF5nNIlsg5WWMLoTCHLuvR2",
+        "https://drive.usercontent.google.com/download?id=1-3mBoR-eArF5nNIlsg5WWMLoTCHLuvR2&export=download&authuser=0&confirm=t&uuid=b98e550d-0582-4f37-86e2-e5ce932b7071&at=APZUnTUUwbjPwXu924IBg7x0OjBJ%3A1722134614872",
       ),
     );
   } else {
