@@ -348,14 +348,16 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
             "cwe_type_prob": batch_cwe_type_pred_prob}
 
 
-def main_desc(functions, cwe_ids):
+def main_desc(functions):
     text = []
     model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
+    model.load_state_dict(torch.load(path + '/models/desc_model.bin' ))
     tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
 
-    for function, cwe_id in zip(functions, cwe_ids):
-        cwe_id = f'[CATEGORY] {cwe_id}'
-        inputs = tokenizer(function + cwe_id, return_tensors="pt", max_length=512, truncation=True)
+    model.to('cpu')
+
+    for function in functions:
+        inputs = tokenizer(function, return_tensors="pt", max_length=512, truncation=True)
         summary_ids = model.generate(inputs['input_ids'], max_length=50, num_beams=4, early_stopping=True)
         text.append(tokenizer.decode(summary_ids[0], skip_special_tokens=True))
     return {"description": text}
@@ -367,12 +369,10 @@ def to_numpy(tensor):
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    if mode != "description":
-        code = json.loads(sys.stdin.read())
-        if mode == "line":
-            print(json.dumps(main(code, False)))
-        elif mode == "cwe":
-            print(json.dumps(main_cwe(code, False)))
-    else:
-        data = json.loads(sys.stdin.read())
-        print(json.dumps(main_desc(data["functions"], data["cwe_ids"])))
+    code = json.loads(sys.stdin.read())
+    if mode == "line":
+        print(json.dumps(main(code, False)))
+    elif mode == "cwe":
+        print(json.dumps(main_cwe(code, False)))
+    elif mode == "description":
+        print(json.main_desc(main_desc(code, False)))
