@@ -348,12 +348,14 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
             "cwe_type_prob": batch_cwe_type_pred_prob}
 
 
-def main_desc(functions, cwe_ids):
+def main_desc(functions):
     text = []
     path_to_model = 'resources/models/desc_model.bin'    
     model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
-    model.load_state_dict(torch.load(path_to_model))
+    model.load_state_dict(torch.load(path_to_model, map_location=torch.device('cpu')))
     tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
+
+    model.to('cpu')
 
     for function in functions:
         inputs = tokenizer(function, return_tensors="pt", max_length=512, truncation=True)
