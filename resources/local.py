@@ -358,7 +358,7 @@ def main_desc(functions):
 
     for function in functions:
         inputs = tokenizer(function, return_tensors="pt", max_length=512, truncation=True)
-        summary_ids = model.generate(inputs['input_ids'], max_length=50, num_beams=4, early_stopping=True)
+        summary_ids = model.generate(inputs['input_ids'], max_length=200, num_beams=4, early_stopping=True)
         text.append(tokenizer.decode(summary_ids[0], skip_special_tokens=True))
     return {"description": text}
 
