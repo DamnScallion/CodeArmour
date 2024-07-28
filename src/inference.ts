@@ -12,7 +12,7 @@ export interface Inference {
 }
 
 export class LocalInference implements Inference {
-  targetDiagnostic: VulDiagnostic;                                                                                    
+  targetDiagnostic: VulDiagnostic;
 
   constructor(targetDiagnostic: VulDiagnostic) {
     this.targetDiagnostic = targetDiagnostic;
@@ -20,7 +20,7 @@ export class LocalInference implements Inference {
   scriptLocation: string = path.join(
     __dirname,
     "..",
-    "resources"
+    "resources",
     // "local-inference",
   );
 
@@ -47,9 +47,9 @@ export class LocalInference implements Inference {
         let end = new Date().getTime();
         debugMessage(
           DebugTypes.info,
-          "Received response from python script in " + (end - start) + "ms"
+          "Received response from python script in " + (end - start) + "ms",
         );
-        console.log('Data retrieved', message);
+        console.log("Data retrieved", message);
         this.targetDiagnostic.predictions.line = JSON.parse(message);
         resolve(JSON.parse(message));
       });
@@ -84,7 +84,7 @@ export class LocalInference implements Inference {
         let end = new Date().getTime();
         debugMessage(
           DebugTypes.info,
-          "Received response from python script in " + (end - start) + "ms"
+          "Received response from python script in " + (end - start) + "ms",
         );
         this.targetDiagnostic.predictions.cwe = JSON.parse(message);
         resolve(JSON.parse(message));
@@ -97,7 +97,7 @@ export class LocalInference implements Inference {
       });
     });
   }
-  
+
   public async desc(list: Array<string>): Promise<any> {
     if (this.targetDiagnostic.ignore) {
       return Promise.resolve();
@@ -120,9 +120,10 @@ export class LocalInference implements Inference {
         let end = new Date().getTime();
         debugMessage(
           DebugTypes.info,
-          "Received response from python script in " + (end - start) + "ms"
+          "Received response from python script in " + (end - start) + "ms",
         );
-        this.targetDiagnostic.predictions.cwe = JSON.parse(message);
+        this.targetDiagnostic.predictions.desc =
+          JSON.parse(message).description;
         resolve(JSON.parse(message));
       });
 

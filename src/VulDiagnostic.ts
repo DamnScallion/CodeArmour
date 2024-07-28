@@ -61,7 +61,7 @@ export class VulDiagnostic {
 
     await this.inferenceSequence()
       .then(() => {
-        debugMessage(DebugTypes.info, "Finished extracting functions");
+        debugMessage(DebugTypes.info, "Finished inference");
       })
       .catch((err) => {
         debugMessage(DebugTypes.error, err);
@@ -201,10 +201,7 @@ export class VulDiagnostic {
         });
 
       await inferenceEngine
-        .desc({
-          functions: this.functionsList.vulnFunctions,
-          cwe_ids: this.predictions.cwe.cwe_id,
-        })
+        .desc(this.functionsList.vulnFunctions)
         .then(() => {
           debugMessage(DebugTypes.info, "Descriptions generated");
         })
@@ -220,9 +217,6 @@ export class VulDiagnostic {
       DebugTypes.info,
       "All inference completed in " + (end - start) + "ms",
     );
-
-    console.log(this.functionsList);
-    console.log(this.predictions);
 
     return Promise.resolve();
   }
@@ -261,8 +255,6 @@ export class VulDiagnostic {
       }
     });
 
-    //console.log('VulDiagnostic.ts: no. of vulnerable functions:'+ vulCount);
-
     // Reset vulCount for diagnostics construction
     vulCount = 0;
 
@@ -276,7 +268,6 @@ export class VulDiagnostic {
           DebugTypes.info,
           "Constructing diagnostic for function: " + i,
         );
-        console.log("value", value);
 
         // Check vulCount does not exceed the bounds of the cwe arrays
         if (vulCount >= this.predictions.cwe.cwe_id.length) {
@@ -334,8 +325,6 @@ export class VulDiagnostic {
           ".html";
 
         const vulnLine = lineScoreShiftMapped[0][0];
-
-        //console.log('Vulnerable line dtected:'+ vulnLine);
 
         const lines = this.targetDocument?.getText().split("\n") ?? [];
 
@@ -453,8 +442,6 @@ export class VulDiagnostic {
       let lineStart = text.substring(0, match.index).split("\n").length;
       let lineEnd = text.substring(0, end).split("\n").length;
       let diff = lineEnd - lineStart;
-
-      // console.log("Line: " + lineStart + " To " + lineEnd);
 
       cleanText = cleanText.replace(match[0], newline.repeat(diff));
     }
