@@ -450,6 +450,7 @@ export class VulDiagnostic {
           description: this.predictions.cwe.descriptions[i] || "No CWE Description", // CWE description
           cweId: cweID || "No CWE ID", // CWE ID
           generatedDesc: this.predictions.desc[i] || "No Generated Description Available", // Generated description from model
+          ignored: isIgnored ? true : false
         };
 
         vulnerabilities.push(vulnerability);

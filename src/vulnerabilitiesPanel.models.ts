@@ -5,6 +5,7 @@ export type VulnerabilityType = {
   description: string;
   cweId?: string;
   generatedDesc?: string;
+  ignored?: boolean;
 };
 
 export type VulnerableFileType = {

@@ -5,6 +5,8 @@
   const vscode = acquireVsCodeApi();
   let iconUriClose = "";
   let iconUriOpen = "";
+  let iconUriFound = "";
+  let iconUriNotFound = "";
 
   function renderVulnerabilities(file) {
     const filenameContainer = document.getElementById("vulnerabilitiesFilename");
@@ -13,14 +15,20 @@
       ? `${file.vulnerabilities.length} vulnerabilities found.`
       : "No vulnerabilities found.";
 
-    filenameContainer.innerHTML = `<h2>${file.name}</h2><p class="vulnerabilitiesFound">${vulnerabilitiesFoundMessage}</p>`;
+    const iconUri = vulnerabilitiesFound ? iconUriFound : iconUriNotFound;
+
+    filenameContainer.innerHTML = `
+      <h2>${file.name}</h2>
+      <p class="vulnerabilitiesFound">
+        <img src="${iconUri}" class="status-icon">
+        ${vulnerabilitiesFoundMessage}
+      </p>`;
 
     const vulnerabilitiesContainer = document.getElementById("vulnerabilities");
     vulnerabilitiesContainer.innerHTML = file.vulnerabilities
       .map(
         (vulnerability, index) => `
         <div class="vulnerabilityItemContainer">
-          <img src="${iconUriClose}" class="ignore-icon" data-index="${index}">
           <details class="vulnerabilityContainer">
             <summary class="vulnerabilityTitle">
               Function: ${vulnerability.functionName} | Line: ${vulnerability.line} | ${vulnerability.title}
@@ -32,6 +40,7 @@
               <p>Generated Description: ${vulnerability.generatedDesc}</p>
             </div>
           </details>
+          <img src="${vulnerability.ignored ? iconUriClose : iconUriOpen}" class="ignore-icon" data-index="${index}">
         </div>
       `
       )
@@ -61,6 +70,8 @@
       case "setIconUri":
         iconUriClose = message.iconUriClose;
         iconUriOpen = message.iconUriOpen;
+        iconUriFound = message.iconUriFound;
+        iconUriNotFound = message.iconUriNotFound;
         break;
     }
   });

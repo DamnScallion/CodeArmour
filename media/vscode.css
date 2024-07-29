@@ -123,27 +123,25 @@ details[open] .vulnerabilityTitle {
 
 .vulnerabilityItemContainer {
     display: flex;
+    align-items: start;
     margin-bottom: 20px;
 }
 
 .ignore-icon {
     cursor: pointer;
+    margin-top: 8px;
     margin-right: 10px;
-    /* width: 13px;
-    height: 13px; */
-    background-color: yellow;
+    margin-left: 10px;
     opacity: 0.5;
 }
 
-/* .ignore-icon {
-  cursor: pointer;
-  margin-right: 10px;
-  width: 24px;
-  height: 24px;
-  background-color: yellow;
-  -webkit-mask: url('media/circle-slash.svg') no-repeat center / contain;
-  mask: url('media/circle-slash.svg') no-repeat center / contain;
-} */
+.status-icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+
 
 .vulnerabilityContainer {
   padding: var(--input-padding-vertical) var(--input-padding-horizontal);
