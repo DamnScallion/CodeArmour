@@ -3,6 +3,10 @@
 
 (function () {
   const vscode = acquireVsCodeApi();
+  let iconUriClose = "";
+  let iconUriOpen = "";
+  let iconUriFound = "";
+  let iconUriNotFound = "";
 
   function renderVulnerabilities(file) {
     const filenameContainer = document.getElementById("vulnerabilitiesFilename");
@@ -11,26 +15,49 @@
       ? `${file.vulnerabilities.length} vulnerabilities found.`
       : "No vulnerabilities found.";
 
-    filenameContainer.innerHTML = `<h2>${file.name}</h2><p class="vulnerabilitiesFound">${vulnerabilitiesFoundMessage}</p>`;
+    const iconUri = vulnerabilitiesFound ? iconUriFound : iconUriNotFound;
+
+    filenameContainer.innerHTML = `
+      <h2>${file.name}</h2>
+      <p class="vulnerabilitiesFound">
+        <img src="${iconUri}" class="status-icon">
+        ${vulnerabilitiesFoundMessage}
+      </p>`;
 
     const vulnerabilitiesContainer = document.getElementById("vulnerabilities");
     vulnerabilitiesContainer.innerHTML = file.vulnerabilities
       .map(
-        (vulnerability) => `
-        <details class="vulnerabilityContainer">
+        (vulnerability, index) => `
+        <div class="vulnerabilityItemContainer">
+          <details class="vulnerabilityContainer">
             <summary class="vulnerabilityTitle">
-                Function: ${vulnerability.functionName} | Line: ${vulnerability.line} | ${vulnerability.title}
-                <span class="expand-icon"></span>
+              Function: ${vulnerability.functionName} | Line: ${vulnerability.line} | ${vulnerability.title}
+              <span class="expand-icon"></span>
             </summary>
             <div class="vulnerabilityContent">
-                <p>${vulnerability.description}</p>
-                <p>CWE-ID: ${vulnerability.cweId}</p>
-                <p>Generated Description: ${vulnerability.generatedDesc}</p>
+              <p>${vulnerability.description}</p>
+              <p>CWE-ID: ${vulnerability.cweId}</p>
+              <p>Generated Description: ${vulnerability.generatedDesc}</p>
             </div>
-        </details>
-    `
+          </details>
+          <img src="${vulnerability.ignored ? iconUriClose : iconUriOpen}" class="ignore-icon" data-index="${index}">
+        </div>
+      `
       )
       .join("");
+
+    document.querySelectorAll(".ignore-icon").forEach((element) => {
+      element.addEventListener("click", (event) => {
+        const functionIndex = event.target.getAttribute("data-index");
+        vscode.postMessage({
+          command: "ignoreFunction",
+          functionName: file.vulnerabilities[functionIndex].functionName,
+        });
+        // Toggle the icon source
+        const currentSrc = event.target.getAttribute("src");
+        event.target.setAttribute("src", currentSrc === iconUriClose ? iconUriOpen : iconUriClose);
+      });
+    });
   }
 
   // Handle messages sent from the extension to the webview
@@ -39,6 +66,12 @@
     switch (message.command) {
       case "updateVulnerabilities":
         renderVulnerabilities(message.content);
+        break;
+      case "setIconUri":
+        iconUriClose = message.iconUriClose;
+        iconUriOpen = message.iconUriOpen;
+        iconUriFound = message.iconUriFound;
+        iconUriNotFound = message.iconUriNotFound;
         break;
     }
   });

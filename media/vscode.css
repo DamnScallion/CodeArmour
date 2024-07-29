@@ -121,6 +121,28 @@ details[open] .vulnerabilityTitle {
   font-size: 15px;
 }
 
+.vulnerabilityItemContainer {
+    display: flex;
+    align-items: start;
+    margin-bottom: 20px;
+}
+
+.ignore-icon {
+    cursor: pointer;
+    margin-top: 8px;
+    margin-right: 10px;
+    margin-left: 10px;
+    opacity: 0.5;
+}
+
+.status-icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+
+
 .vulnerabilityContainer {
   padding: var(--input-padding-vertical) var(--input-padding-horizontal);
 }

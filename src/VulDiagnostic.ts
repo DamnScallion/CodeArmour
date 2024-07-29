@@ -7,7 +7,6 @@ import {
   FunctionsListType,
 } from "./VulDiagnostic.model";
 import { cweXMLFile, fsa, parser, progressEmitter } from "./extension";
-import { ProgressStages } from "./common";
 import { VulnerabilitiesPanel } from "./vulnerabilitiesPanel";
 import {
   VulnerableFileType,
@@ -29,6 +28,7 @@ function updateVulnerabilitiesPanel(
 export class VulDiagnostic {
   targetDocument: vscode.TextDocument | undefined;
   ignore: boolean = false;
+  fileIgnoreFunctions: { [key: string]: string[] };
 
   functionsList: FunctionsListType = {
     functions: [],
@@ -43,9 +43,17 @@ export class VulDiagnostic {
     desc: [],
   };
 
-  constructor(targetDocument?: vscode.TextDocument) {
+  constructor(
+    targetDocument?: vscode.TextDocument,
+    fileIgnoreFunctions?: { [key: string]: string[] }
+  ) {
     if (targetDocument) {
       this.targetDocument = targetDocument;
+    }
+    if (fileIgnoreFunctions) {
+      this.fileIgnoreFunctions = fileIgnoreFunctions;
+    } else {
+      this.fileIgnoreFunctions = {};
     }
   }
 
@@ -74,6 +82,15 @@ export class VulDiagnostic {
 
         // const descriptions = this.predictions.desc;
         // updateVulnerabilitiesPanel(diagnosticCollection, this.targetDocument!.uri, descriptions);
+      })
+      .catch((err) => {
+        debugMessage(DebugTypes.error, err);
+        return Promise.reject(err);
+      });
+
+    await this.updateSidebarContent()
+      .then(() => {
+        debugMessage(DebugTypes.info, "Updated sidebar content");
       })
       .catch((err) => {
         debugMessage(DebugTypes.error, err);
@@ -242,8 +259,6 @@ export class VulDiagnostic {
 
     let cweList: any[] = [];
 
-    let vulnerabilities: VulnerabilityType[] = []; // Array to hold vulnerability details
-
     // Push cwe type and id of all vulnerable functions to cweList
     this.predictions.line.batch_vul_pred.forEach((element: any, i: number) => {
       if (element === 1) {
@@ -262,12 +277,17 @@ export class VulDiagnostic {
     await this.fetchCWEData(cweList);
 
     this.functionsList.range.forEach((value: any, i: number) => {
+      const functionName = this.functionsList.functions[i].split("(")[0].split(" ").pop() || "";
+      const ignoredFunctionNames = this.targetDocument?.fileName
+        ? this.fileIgnoreFunctions[this.targetDocument.fileName] || []
+        : [];
       // Check function is vulnerable
-      if (this.predictions.line.batch_vul_pred[i] === 1) {
-        debugMessage(
-          DebugTypes.info,
-          "Constructing diagnostic for function: " + i,
-        );
+      if (
+        this.predictions.line.batch_vul_pred[i] === 1 &&
+        !ignoredFunctionNames.includes(functionName)
+      ) {
+        debugMessage(DebugTypes.info, "Constructing diagnostic for function: " + i);
+        console.log("value", value);
 
         // Check vulCount does not exceed the bounds of the cwe arrays
         if (vulCount >= this.predictions.cwe.cwe_id.length) {
@@ -309,9 +329,16 @@ export class VulDiagnostic {
 
         let lineStart = this.functionsList.range[i].start.line;
 
-        lineScores.forEach((element: number) => {
-          lineScoreShiftMapped.push([lineStart, element]);
-          lineStart++;
+        // lineScores.forEach((element: number) => {
+        //   lineScoreShiftMapped.push([lineStart, element]);
+        //   lineStart++;
+        // });
+
+        lineScores.forEach((element: number, index: number) => {
+          const lineNumber = lineStart + index;
+          if (this.targetDocument && lineNumber >= 0 && lineNumber < this.targetDocument.lineCount) {
+            lineScoreShiftMapped.push([lineNumber, element]);
+          }
         });
 
         // Sort by prediction score
@@ -319,12 +346,14 @@ export class VulDiagnostic {
           return b[1] - a[1];
         });
 
-        const url =
-          "https://cwe.mitre.org/data/definitions/" +
-          cweID.substring(4) +
-          ".html";
-
         const vulnLine = lineScoreShiftMapped[0][0];
+        // ensure that invalid line numbers do not cause errors when attempting to create diagnostics
+        if (this.targetDocument && (vulnLine < 0 || vulnLine >= this.targetDocument.lineCount)) {
+          debugMessage(DebugTypes.error, `Invalid line number: ${vulnLine}`);
+          return;
+        }
+
+        const url = "https://cwe.mitre.org/data/definitions/" + cweID.substring(4) + ".html";
 
         const lines = this.targetDocument?.getText().split("\n") ?? [];
 
@@ -333,12 +362,6 @@ export class VulDiagnostic {
         let diagMessage = "";
 
         cweDescription = this.predictions.cwe.descriptions[vulCount];
-
-        // Get function name
-        const functionName = this.functionsList.functions[i]
-          .split("(")[0]
-          .split(" ")
-          .pop();
 
         const separator = " | ";
 
@@ -396,34 +419,47 @@ export class VulDiagnostic {
 
         diagnostics.push(diagnosticDescription);
 
-        // Construct vulnerability item for updating panel content
-        const vulnerability = {
-          functionName:
-            this.functionsList.functions[i].split("(")[0].split(" ").pop() ??
-            "Unknown Function", // Function name
-          line: vulnLine + 1, // Line number
-          title: cweName || "Detected Vulnerability", // CWE title
-          description:
-            this.predictions.cwe.descriptions[vulCount] || "No CWE Description", // CWE description
-          cweId: this.predictions.cwe.cwe_id[vulCount] || "No CWE ID", // CWE ID
-          generatedDesc:
-            this.predictions.desc[vulCount] ||
-            "No Generated Description Available", // Generated description from model
-        };
-
-        vulnerabilities.push(vulnerability);
-
         // Increase vulCount only if batch_vul_pred with class `1`, which means only take vulnerable function as account
         vulCount++;
       }
     });
     diagnosticCollection.delete(this.targetDocument.uri);
     diagnosticCollection.set(this.targetDocument.uri, diagnostics);
-
-    // Call the function to update sidebar content
-    updateVulnerabilitiesPanel(this.targetDocument.uri, vulnerabilities);
-
     return 0;
+  }
+
+  async updateSidebarContent() {
+    let vulnerabilities: VulnerabilityType[] = [];
+
+    this.functionsList.range.forEach((value: any, i: number) => {
+      const functionName = this.functionsList.functions[i].split("(")[0].split(" ").pop() || "";
+      const ignoredFunctionNames = this.targetDocument?.fileName
+        ? this.fileIgnoreFunctions[this.targetDocument.fileName] || []
+        : [];
+      const isIgnored = ignoredFunctionNames.includes(functionName);
+
+      if (this.predictions.line.batch_vul_pred[i] === 1) {
+        const cweID = this.predictions.cwe.cwe_id[i];
+        const cweName = this.predictions.cwe.names[i];
+        const vulnLine = this.functionsList.range[i].start.line;
+
+        const vulnerability = {
+          functionName: functionName ?? "Unknown Function", // Function name
+          line: vulnLine + 1, // Line number
+          title: cweName || "Detected Vulnerability", // CWE title
+          description: this.predictions.cwe.descriptions[i] || "No CWE Description", // CWE description
+          cweId: cweID || "No CWE ID", // CWE ID
+          generatedDesc: this.predictions.desc[i] || "No Generated Description Available", // Generated description from model
+          ignored: isIgnored ? true : false
+        };
+
+        vulnerabilities.push(vulnerability);
+      }
+    });
+
+    if (this.targetDocument) {
+      updateVulnerabilitiesPanel(this.targetDocument.uri, vulnerabilities);
+    }
   }
 
   removeComments(text: string): string {
