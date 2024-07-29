@@ -23,12 +23,9 @@ export const progressEmitter = new Progress();
 let statusBarItem: vscode.StatusBarItem;
 let lock = false;
 const TYPE_WAIT_DELAY = 1500;
-export let cweXMLFile: string = path.join(
-  __dirname,
-  "..",
-  "resources",
-  "cwec_v4.8.xml",
-);
+export let cweXMLFile: string = path.join(__dirname, "..", "resources", "cwec_v4.8.xml");
+export let currentVulDiagnostic: VulDiagnostic | null = null;
+export let activeFileIgnoreFunctions: { [key: string]: string[] } = {};
 
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
@@ -85,10 +82,14 @@ export function activate(context: vscode.ExtensionContext) {
                 element.ignore = true;
               });
             }
+            // const vulDiagnostic = new VulDiagnostic(vscode.window.activeTextEditor?.document);
             const vulDiagnostic = new VulDiagnostic(
               vscode.window.activeTextEditor?.document,
+              activeFileIgnoreFunctions
             );
+
             diagnosticsQueue.push(vulDiagnostic);
+            currentVulDiagnostic = vulDiagnostic;
 
             await vulDiagnostic
               .analysisSequence(diagnosticCollection)
@@ -119,6 +120,20 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("extension.showVulnerabilities", () => {
       VulnerabilitiesPanel.createOrShow(context.extensionUri);
     }),
+  );
+
+  // Add a command to refresh diagnostics after updating the ignored functions array
+  context.subscriptions.push(
+    vscode.commands.registerCommand("extension.refreshDiagnostics", async () => {
+      debugMessage(DebugTypes.info, "Called refreshDiagnostics");
+      if (currentVulDiagnostic) {
+        await currentVulDiagnostic.constructDiagnostics(diagnosticCollection);
+        debugMessage(
+          DebugTypes.info,
+          `Current fileIgnoreFunctions: ${JSON.stringify(currentVulDiagnostic.fileIgnoreFunctions, null, 2)}`
+        );
+      }
+    })
   );
 
   // Hover menu `Open CodeAemour` button

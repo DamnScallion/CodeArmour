@@ -3,6 +3,8 @@
 
 (function () {
   const vscode = acquireVsCodeApi();
+  let iconUriClose = "";
+  let iconUriOpen = "";
 
   function renderVulnerabilities(file) {
     const filenameContainer = document.getElementById("vulnerabilitiesFilename");
@@ -16,21 +18,37 @@
     const vulnerabilitiesContainer = document.getElementById("vulnerabilities");
     vulnerabilitiesContainer.innerHTML = file.vulnerabilities
       .map(
-        (vulnerability) => `
-        <details class="vulnerabilityContainer">
+        (vulnerability, index) => `
+        <div class="vulnerabilityItemContainer">
+          <img src="${iconUriClose}" class="ignore-icon" data-index="${index}">
+          <details class="vulnerabilityContainer">
             <summary class="vulnerabilityTitle">
-                Function: ${vulnerability.functionName} | Line: ${vulnerability.line} | ${vulnerability.title}
-                <span class="expand-icon"></span>
+              Function: ${vulnerability.functionName} | Line: ${vulnerability.line} | ${vulnerability.title}
+              <span class="expand-icon"></span>
             </summary>
             <div class="vulnerabilityContent">
-                <p>${vulnerability.description}</p>
-                <p>CWE-ID: ${vulnerability.cweId}</p>
-                <p>Generated Description: ${vulnerability.generatedDesc}</p>
+              <p>${vulnerability.description}</p>
+              <p>CWE-ID: ${vulnerability.cweId}</p>
+              <p>Generated Description: ${vulnerability.generatedDesc}</p>
             </div>
-        </details>
-    `
+          </details>
+        </div>
+      `
       )
       .join("");
+
+    document.querySelectorAll(".ignore-icon").forEach((element) => {
+      element.addEventListener("click", (event) => {
+        const functionIndex = event.target.getAttribute("data-index");
+        vscode.postMessage({
+          command: "ignoreFunction",
+          functionName: file.vulnerabilities[functionIndex].functionName,
+        });
+        // Toggle the icon source
+        const currentSrc = event.target.getAttribute("src");
+        event.target.setAttribute("src", currentSrc === iconUriClose ? iconUriOpen : iconUriClose);
+      });
+    });
   }
 
   // Handle messages sent from the extension to the webview
@@ -39,6 +57,10 @@
     switch (message.command) {
       case "updateVulnerabilities":
         renderVulnerabilities(message.content);
+        break;
+      case "setIconUri":
+        iconUriClose = message.iconUriClose;
+        iconUriOpen = message.iconUriOpen;
         break;
     }
   });

@@ -121,6 +121,30 @@ details[open] .vulnerabilityTitle {
   font-size: 15px;
 }
 
+.vulnerabilityItemContainer {
+    display: flex;
+    margin-bottom: 20px;
+}
+
+.ignore-icon {
+    cursor: pointer;
+    margin-right: 10px;
+    /* width: 13px;
+    height: 13px; */
+    background-color: yellow;
+    opacity: 0.5;
+}
+
+/* .ignore-icon {
+  cursor: pointer;
+  margin-right: 10px;
+  width: 24px;
+  height: 24px;
+  background-color: yellow;
+  -webkit-mask: url('media/circle-slash.svg') no-repeat center / contain;
+  mask: url('media/circle-slash.svg') no-repeat center / contain;
+} */
+
 .vulnerabilityContainer {
   padding: var(--input-padding-vertical) var(--input-padding-horizontal);
 }

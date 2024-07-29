@@ -2,6 +2,8 @@ import * as vscode from "vscode";
 import * as path from "path";
 import { getNonce } from "./getNonce";
 import { VulnerableFileType } from "./vulnerabilitiesPanel.models";
+import { DebugTypes, debugMessage } from "./VulDiagnostic.model";
+import { currentVulDiagnostic } from "./extension";
 
 export class VulnerabilitiesPanel {
   /**
@@ -41,13 +43,10 @@ export class VulnerabilitiesPanel {
 
         // And restrict the webview to only loading content from our extension's `media` directory.
         localResourceRoots: [vscode.Uri.joinPath(extensionUri, "media")],
-      },
+      }
     );
 
-    VulnerabilitiesPanel.currentPanel = new VulnerabilitiesPanel(
-      panel,
-      extensionUri,
-    );
+    VulnerabilitiesPanel.currentPanel = new VulnerabilitiesPanel(panel, extensionUri);
   }
 
   private constructor(panel: vscode.WebviewPanel, extensionUri: vscode.Uri) {
@@ -79,25 +78,67 @@ export class VulnerabilitiesPanel {
   private _update() {
     const webview = this._panel.webview;
     this._panel.webview.html = this._getHtmlForWebview(webview);
+    
+    // Send the iconUri to the webview
+    const iconUriClose = webview.asWebviewUri(
+      vscode.Uri.joinPath(this._extensionUri, "media", "eye-close.svg")
+    );
+    const iconUriOpen = webview.asWebviewUri(
+      vscode.Uri.joinPath(this._extensionUri, "media", "eye.svg")
+    );
+    webview.postMessage({
+      command: "setIconUri",
+      iconUriClose: iconUriClose.toString(),
+      iconUriOpen: iconUriOpen.toString(),
+    });
+
     this._panel.webview.postMessage({
       command: "updateVulnerabilities",
       content: VulnerabilitiesPanel._currentFile,
     });
+
+    this._panel.webview.onDidReceiveMessage(
+      (message) => {
+        switch (message.command) {
+          case "ignoreFunction":
+            if (currentVulDiagnostic) {
+              const functionName = message.functionName;
+              const fileName = currentVulDiagnostic.targetDocument?.fileName;
+              if (fileName) {
+                const ignoredFunctionNames =
+                  currentVulDiagnostic.fileIgnoreFunctions[fileName] || [];
+                const functionIndex = ignoredFunctionNames.indexOf(functionName);
+
+                if (functionIndex === -1) {
+                  // Add function name to ignoredFunctionNames if not already present
+                  ignoredFunctionNames.push(functionName);
+                } else {
+                  // Remove function name from ignoredFunctionNames if already present
+                  ignoredFunctionNames.splice(functionIndex, 1);
+                }
+
+                currentVulDiagnostic.fileIgnoreFunctions[fileName] = ignoredFunctionNames;
+                debugMessage(
+                  DebugTypes.info,
+                  `Updated ignoredFunctionNames: ${ignoredFunctionNames}`
+                );
+                vscode.commands.executeCommand("extension.refreshDiagnostics");
+              }
+            }
+            break;
+        }
+      },
+      undefined,
+      this._disposables
+    );
+
     this._updateIcon();
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
-    const scriptPathOnDisk = vscode.Uri.joinPath(
-      this._extensionUri,
-      "media",
-      "main.js",
-    );
+    const scriptPathOnDisk = vscode.Uri.joinPath(this._extensionUri, "media", "main.js");
     const scriptUri = webview.asWebviewUri(scriptPathOnDisk);
-    const stylesPathMainPath = vscode.Uri.joinPath(
-      this._extensionUri,
-      "media",
-      "vscode.css",
-    );
+    const stylesPathMainPath = vscode.Uri.joinPath(this._extensionUri, "media", "vscode.css");
     const stylesMainUri = webview.asWebviewUri(stylesPathMainPath);
 
     // Use a nonce to only allow specific scripts to be run
