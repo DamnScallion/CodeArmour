@@ -6,11 +6,6 @@ A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detectio
 
 &nbsp;
 
-# 🫡 IMPORTANT NOTES:
-  - Our `backend` folder was deprecated. We won't use it anymore. I leave it there for you guys to take a look on it. Just in case you need any code from it. I will romove it tonight.
-
-&nbsp;
-
 # 🚀 Quick Start
 
 ### Environment Setup (Updated):
@@ -19,7 +14,7 @@ A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detectio
 
    Ensure you have `Node.js v22.3.0` installed on your system. You can download and install it from VS Code official website(https://nodejs.org).
 
-   (Rocommends) You can follow the instruction in this video (https://youtu.be/S8ovFOnB4Sg?si=z2t5tB7iquSPYsNn). Thw NVM is a better option for switching different node version. Would be a big help to avoid potenial npm install errors.
+   (* Rocommends) You can follow the instruction in this video (https://youtu.be/S8ovFOnB4Sg?si=z2t5tB7iquSPYsNn). The NVM is a better option for switching different node version. Would be a big help to avoid potenial npm install errors.
 
 2. Install Dependencies, run the command below under `capstone-project-9900h16bhelloworld` path, you will see a `node_modules` folder been created:
 
@@ -32,12 +27,16 @@ A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detectio
    npm run watch
    ```
 
-4. Install Python (Skip this step if you already have it):
+4. Install Python (* Skip this step if you already have this version of Python):
 
    Ensure you have `Python 3.12.4` installed. You can download and install it from Python official website(https://www.python.org/).
 
 5. Set Up a Virtual Environment for Python:
 
+   - Please deactivate any activated virtual eniroment like `conda`. Run following command to deactivate:
+     ```
+     conda deactivate
+     ```
    - Ensure you are in `Python 3.12.4` enviroment. Run following command to check:
      ```
      python --version
@@ -52,7 +51,7 @@ A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detectio
      ```
    - Activate the virtual environment:
      ```
-     .\.venv\Scripts\activate    # Windows
+     .\.venv\Scripts\activate.bat    # Windows
      ```
      ```
      source .venv/bin/activate   # macOS/Linux
