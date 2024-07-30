@@ -23,7 +23,12 @@ export const progressEmitter = new Progress();
 let statusBarItem: vscode.StatusBarItem;
 let lock = false;
 const TYPE_WAIT_DELAY = 1500;
-export let cweXMLFile: string = path.join(__dirname, "..", "resources", "cwec_v4.8.xml");
+export let cweXMLFile: string = path.join(
+  __dirname,
+  "..",
+  "resources",
+  "cwec_v4.8.xml",
+);
 export let currentVulDiagnostic: VulDiagnostic | null = null;
 export let activeFileIgnoreFunctions: { [key: string]: string[] } = {};
 
@@ -85,7 +90,7 @@ export function activate(context: vscode.ExtensionContext) {
             // const vulDiagnostic = new VulDiagnostic(vscode.window.activeTextEditor?.document);
             const vulDiagnostic = new VulDiagnostic(
               vscode.window.activeTextEditor?.document,
-              activeFileIgnoreFunctions
+              activeFileIgnoreFunctions,
             );
 
             diagnosticsQueue.push(vulDiagnostic);
@@ -124,16 +129,19 @@ export function activate(context: vscode.ExtensionContext) {
 
   // Add a command to refresh diagnostics after updating the ignored functions array
   context.subscriptions.push(
-    vscode.commands.registerCommand("extension.refreshDiagnostics", async () => {
-      debugMessage(DebugTypes.info, "Called refreshDiagnostics");
-      if (currentVulDiagnostic) {
-        await currentVulDiagnostic.constructDiagnostics(diagnosticCollection);
-        debugMessage(
-          DebugTypes.info,
-          `Current fileIgnoreFunctions: ${JSON.stringify(currentVulDiagnostic.fileIgnoreFunctions, null, 2)}`
-        );
-      }
-    })
+    vscode.commands.registerCommand(
+      "extension.refreshDiagnostics",
+      async () => {
+        debugMessage(DebugTypes.info, "Called refreshDiagnostics");
+        if (currentVulDiagnostic) {
+          await currentVulDiagnostic.constructDiagnostics(diagnosticCollection);
+          debugMessage(
+            DebugTypes.info,
+            `Current fileIgnoreFunctions: ${JSON.stringify(currentVulDiagnostic.fileIgnoreFunctions, null, 2)}`,
+          );
+        }
+      },
+    ),
   );
 
   // Hover menu `Open CodeAemour` button
@@ -430,7 +438,10 @@ async function downloadModels() {
   const lineModelPath = path.resolve(modelPath, "line_model.onnx");
   // const cweModelPath = path.resolve(modelPath,config.resSubDir ,'cwe_model.onnx');
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
-  const descModelPath = path.resolve(modelPath, "desc_model.bin");
+  const descModelPath = path.resolve(
+    modelPath,
+    "801010_description_repair_train_t5.bin",
+  );
 
   // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
   const localInferenceData = path.resolve(
@@ -502,7 +513,7 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(descModelPath),
-        "https://drive.usercontent.google.com/download?id=1-3mBoR-eArF5nNIlsg5WWMLoTCHLuvR2&export=download&authuser=0&confirm=t&uuid=b98e550d-0582-4f37-86e2-e5ce932b7071&at=APZUnTUUwbjPwXu924IBg7x0OjBJ%3A1722134614872",
+        "https://drive.usercontent.google.com/download?id=1-3aaWEsKvWUVEWUtn4lgnh8QyA_vERmx&export=download&authuser=0&confirm=t&uuid=86b03ed0-2a39-45e6-8e56-6c67d5076661&at=APZUnTWWWyPmcP9Aa_qhiPUW26xT%3A1722331720968",
       ),
     );
   } else {
