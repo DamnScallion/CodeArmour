@@ -406,18 +406,18 @@ export class VulDiagnostic {
 
         diagnostics.push(diagnostic);
 
-        const diagnosticDescription = new vscode.Diagnostic(
-          range,
-          cweDescription,
-          vscode.DiagnosticSeverity.Error,
-        );
+        // const diagnosticDescription = new vscode.Diagnostic(
+        //   range,
+        //   cweDescription,
+        //   vscode.DiagnosticSeverity.Error,
+        // );
 
-        diagnosticDescription.code = {
-          value: "More Details",
-          target: vscode.Uri.parse(url),
-        };
+        // diagnosticDescription.code = {
+        //   value: "More Details",
+        //   target: vscode.Uri.parse(url),
+        // };
 
-        diagnostics.push(diagnosticDescription);
+        // diagnostics.push(diagnosticDescription);
 
         // Increase vulCount only if batch_vul_pred with class `1`, which means only take vulnerable function as account
         vulCount++;
@@ -430,6 +430,7 @@ export class VulDiagnostic {
 
   async updateSidebarContent() {
     let vulnerabilities: VulnerabilityType[] = [];
+    let vulCount = 0;
 
     this.functionsList.range.forEach((value: any, i: number) => {
       const functionName = this.functionsList.functions[i].split("(")[0].split(" ").pop() || "";
@@ -439,21 +440,51 @@ export class VulDiagnostic {
       const isIgnored = ignoredFunctionNames.includes(functionName);
 
       if (this.predictions.line.batch_vul_pred[i] === 1) {
-        const cweID = this.predictions.cwe.cwe_id[i];
-        const cweName = this.predictions.cwe.names[i];
-        const vulnLine = this.functionsList.range[i].start.line;
+        const cweID = this.predictions.cwe.cwe_id[vulCount];
+        const cweName = this.predictions.cwe.names[vulCount];
+        // const vulnLine = this.functionsList.range[i].start.line;
+
+        const lineScores = this.predictions.line.batch_line_scores[i];
+        let lineScoreShiftMapped: number[][] = [];
+
+        this.functionsList.shift[i].forEach((element: number) => {
+          lineScores.splice(element, 0, 0);
+        });
+
+        let lineStart = this.functionsList.range[i].start.line;
+
+        lineScores.forEach((element: number, index: number) => {
+          const lineNumber = lineStart + index;
+          if (this.targetDocument && lineNumber >= 0 && lineNumber < this.targetDocument.lineCount) {
+            lineScoreShiftMapped.push([lineNumber, element]);
+          }
+        });
+
+        // Sort by prediction score
+        lineScoreShiftMapped.sort((a: number[], b: number[]) => {
+          return b[1] - a[1];
+        });
+
+        const vulnLine = lineScoreShiftMapped[0][0];
+        // ensure that invalid line numbers do not cause errors when attempting to create diagnostics
+        if (this.targetDocument && (vulnLine < 0 || vulnLine >= this.targetDocument.lineCount)) {
+          debugMessage(DebugTypes.error, `Invalid line number: ${vulnLine}`);
+          return;
+        }
 
         const vulnerability = {
           functionName: functionName ?? "Unknown Function", // Function name
           line: vulnLine + 1, // Line number
           title: cweName || "Detected Vulnerability", // CWE title
-          description: this.predictions.cwe.descriptions[i] || "No CWE Description", // CWE description
+          description: this.predictions.cwe.descriptions[vulCount] || "No CWE Description", // CWE description
           cweId: cweID || "No CWE ID", // CWE ID
-          generatedDesc: this.predictions.desc[i] || "No Generated Description Available", // Generated description from model
+          generatedDesc: this.predictions.desc[vulCount] || "No Generated Description Available", // Generated description from model
           ignored: isIgnored ? true : false
         };
 
         vulnerabilities.push(vulnerability);
+
+        vulCount++;
       }
     });
 

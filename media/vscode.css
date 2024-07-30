@@ -154,3 +154,11 @@ details[open] .vulnerabilityTitle {
 .vulnerabilityContent {
   padding: var(--input-padding-vertical) var(--input-padding-horizontal);
 }
+
+.sidebar-content-title {
+  font-weight: 900;
+}
+
+.line-gap {
+  line-height: 1.4;
+}
