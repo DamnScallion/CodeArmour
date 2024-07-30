@@ -165,6 +165,7 @@ def main(code: list, gpu: bool = False) -> dict:
         "batch_vul_pred_prob" stores a list of vulnerability prediction probabilities [0.89, 0.75, ...] corresponding to "batch_vul_pred"
         "batch_line_scores" stores line scores as a 2D list [[att_score_0, att_score_1, ..., att_score_n], ...]
     """
+    '''
     provider = ["CPUExecutionProvider"]
     # load tokenizer
     tokenizer = RobertaTokenizer.from_pretrained(path + "/inference-common/tokenizer")
@@ -175,27 +176,28 @@ def main(code: list, gpu: bool = False) -> dict:
     # compute ONNX Runtime output prediction
     ort_inputs = {ort_session.get_inputs()[0].name: to_numpy(model_input)}
     prob, attentions = ort_session.run(None, ort_inputs)
+    '''
 
-    # config = RobertaConfig.from_pretrained('microsoft/codebert-base')
-    # config.num_labels = 1
-    # ## POSSIBLE VALUES : 1, 2, 3, 4, 6, 8, 12
-    # config.num_attention_heads = 6
+    config = RobertaConfig.from_pretrained('microsoft/codebert-base')
+    config.num_labels = 1
+    ## POSSIBLE VALUES : 1, 2, 3, 4, 6, 8, 12
+    config.num_attention_heads = 6
     
-    # tokenizer = RobertaTokenizer.from_pretrained('microsoft/codebert-base')
-    # model = RobertaForSequenceClassification.from_pretrained('microsoft/codebert-base', config=config, ignore_mismatched_sizes=True)    
-    # model = Model(model, config, tokenizer)
-    # block_size = 512
-    # model_size = os.path.getsize(path + '/models/12heads_linevul_model.bin')
+    tokenizer = RobertaTokenizer.from_pretrained('microsoft/codebert-base')
+    model = RobertaForSequenceClassification.from_pretrained('microsoft/codebert-base', config=config, ignore_mismatched_sizes=True)    
+    model = Model(model, config, tokenizer)
+    block_size = 512
+    model_size = os.path.getsize(path + '/models/12heads_linevul_model.bin')
      
-    # model.load_state_dict(torch.load(path + '/models/12heads_linevul_model.bin', map_location=torch.device('cpu')), strict=False)
-    # model.to(torch.device('cpu'))
+    model.load_state_dict(torch.load(path + '/models/12heads_linevul_model.bin', map_location=torch.device('cpu')), strict=False)
+    model.to(torch.device('cpu'))
 
-    # test_dataset = TextDataset(tokenizer, code, block_size)
+    test_dataset = TextDataset(tokenizer, code, block_size)
 
-    # model_input, prob, attentions = test_pred(model, tokenizer, test_dataset, code, best_threshold=0.5)
+    model_input, prob, attentions = test_pred(model, tokenizer, test_dataset, code, best_threshold=0.5)
    
-    #input_obj = tokenize_single_function(code[0], tokenizer, block_size, 0)
-    #out_tokens = input_obj.input_tokens
+    # input_obj = tokenize_single_function(code[0], tokenizer, block_size, 0)
+    # out_tokens = input_obj.input_tokens
 
     # prepare token for attention line score mapping
     batch_tokens = []

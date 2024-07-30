@@ -440,7 +440,7 @@ async function downloadModels() {
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
   const descModelPath = path.resolve(
     modelPath,
-    "801010_description_repair_train_t5.bin",
+    "NoEmptyRows_description_repair_train_t5.bin",
   );
 
   // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
@@ -468,7 +468,7 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(binLineModelPath),
-        "https://drive.usercontent.google.com/download?id=1oodyQqRb9jEcvLMVVKILmu8qHyNwd-zH&authuser=0&confirm=t&uuid=efba3dce-f201-4d88-ae46-cc30e5d85baf&at=APZUnTX19TffqftPm7Atk6WnPHBl%3A1721701920694",
+        "https://drive.usercontent.google.com/download?id=1vxwRjXpHaTOLsbA6byB9AEr9SJrUv1Xl&export=download&authuser=0&confirm=t&uuid=b7c161df-57ac-44bb-8e07-93d2f86771b0&at=APZUnTXA_38iiAV4T-5UvJEREYxg%3A1722346427386",
       ),
     );
   } else {
@@ -513,7 +513,7 @@ async function downloadModels() {
     downloads.push(
       downloadEngine(
         fs.createWriteStream(descModelPath),
-        "https://drive.usercontent.google.com/download?id=1-3aaWEsKvWUVEWUtn4lgnh8QyA_vERmx&export=download&authuser=0&confirm=t&uuid=86b03ed0-2a39-45e6-8e56-6c67d5076661&at=APZUnTWWWyPmcP9Aa_qhiPUW26xT%3A1722331720968",
+        "https://drive.usercontent.google.com/download?id=1Smy_kStaO4P0fN1Bs99l-xCxfyiPzl9U&export=download&authuser=0&confirm=t&uuid=becf0313-c0e3-41d7-a330-6820617e008d&at=APZUnTVtJ09rZtAv7EiLPJH42k0Z%3A1722347798193",
       ),
     );
   } else {
