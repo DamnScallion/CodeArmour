@@ -440,7 +440,7 @@ async function downloadModels() {
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
   const descModelPath = path.resolve(
     modelPath,
-    "801010_description_repair_train_t5.bin",
+    "NoEmptyRows_description_repair_train_t5.bin",
   );
 
   // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
