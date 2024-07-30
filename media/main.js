@@ -35,9 +35,8 @@
               <span class="expand-icon"></span>
             </summary>
             <div class="vulnerabilityContent">
-              <p>${vulnerability.description}</p>
-              <p>CWE-ID: ${vulnerability.cweId}</p>
-              <p>Generated Description: ${vulnerability.generatedDesc}</p>
+              <p><span class="sidebar-content-title">CWE-ID: </span>${vulnerability.cweId}<p>
+              <p class="line-gap"><span class="sidebar-content-title">Generated Description: </span>${vulnerability.generatedDesc}</p>
             </div>
           </details>
           <img src="${vulnerability.ignored ? iconUriClose : iconUriOpen}" class="ignore-icon" data-index="${index}">

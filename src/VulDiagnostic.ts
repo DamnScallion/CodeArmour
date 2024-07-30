@@ -406,18 +406,18 @@ export class VulDiagnostic {
 
         diagnostics.push(diagnostic);
 
-        const diagnosticDescription = new vscode.Diagnostic(
-          range,
-          cweDescription,
-          vscode.DiagnosticSeverity.Error,
-        );
+        // const diagnosticDescription = new vscode.Diagnostic(
+        //   range,
+        //   cweDescription,
+        //   vscode.DiagnosticSeverity.Error,
+        // );
 
-        diagnosticDescription.code = {
-          value: "More Details",
-          target: vscode.Uri.parse(url),
-        };
+        // diagnosticDescription.code = {
+        //   value: "More Details",
+        //   target: vscode.Uri.parse(url),
+        // };
 
-        diagnostics.push(diagnosticDescription);
+        // diagnostics.push(diagnosticDescription);
 
         // Increase vulCount only if batch_vul_pred with class `1`, which means only take vulnerable function as account
         vulCount++;
@@ -483,6 +483,8 @@ export class VulDiagnostic {
         };
 
         vulnerabilities.push(vulnerability);
+
+        vulCount++;
       }
     });
 
