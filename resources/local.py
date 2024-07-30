@@ -351,14 +351,14 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
 def main_desc(functions):
     text = []
     model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
-    model.load_state_dict(torch.load(path + '/models/801010_description_repair_train_t5.bin', map_location=torch.device('cpu') ))
+    model.load_state_dict(torch.load(path + '/models/NoEmptyRows_description_repair_train_t5.bin', map_location=torch.device('cpu') ))
     tokenizer = AutoTokenizer.from_pretrained('Salesforce/codet5-base-multi-sum')
 
     model.to('cpu')
 
     for function in functions:
         inputs = tokenizer(function, return_tensors="pt", max_length=512, truncation=True)
-        summary_ids = model.generate(inputs['input_ids'], max_length=200, num_beams=4, early_stopping=True)
+        summary_ids = model.generate(inputs['input_ids'], max_length=350, min_length=50, num_beams=3, no_repeat_ngram_size=3, length_penalty=0.5, early_stopping=True)
         text.append(tokenizer.decode(summary_ids[0], skip_special_tokens=True))
     return {"description": text}
 
