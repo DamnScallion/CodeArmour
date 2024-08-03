@@ -35,16 +35,15 @@ export let activeFileIgnoreFunctions: { [key: string]: string[] } = {};
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
-  // Use the console to output diagnostic information (console.log) and errors (console.error)
-  // This line of code will only be executed once when your extension is activated
-  console.log("Code Armour activated");
   debugMessage(DebugTypes.info, "Code Armour activated");
   debugMessage(DebugTypes.info, __dirname);
 
+  // Defining a diagnostic collection
   const diagnosticCollection =
     vscode.languages.createDiagnosticCollection("Code Armour");
   context.subscriptions.push(diagnosticCollection);
 
+  // Diagnostic queue to ignore unwanted diagnostics
   let diagnosticsQueue: VulDiagnostic[] = [];
 
   progressEmitter.on("init", async (stage: ProgressStages) => {
@@ -87,7 +86,7 @@ export function activate(context: vscode.ExtensionContext) {
                 element.ignore = true;
               });
             }
-            // const vulDiagnostic = new VulDiagnostic(vscode.window.activeTextEditor?.document);
+            // Creating a VulDiagnostic for current scan
             const vulDiagnostic = new VulDiagnostic(
               vscode.window.activeTextEditor?.document,
               activeFileIgnoreFunctions,
@@ -96,6 +95,7 @@ export function activate(context: vscode.ExtensionContext) {
             diagnosticsQueue.push(vulDiagnostic);
             currentVulDiagnostic = vulDiagnostic;
 
+            // Performing analysis sequence within class
             await vulDiagnostic
               .analysisSequence(diagnosticCollection)
               .then(() => {
@@ -121,6 +121,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
+  // Define a command to show the sidebar
   context.subscriptions.push(
     vscode.commands.registerCommand("extension.showVulnerabilities", () => {
       VulnerabilitiesPanel.createOrShow(context.extensionUri);
@@ -322,23 +323,9 @@ async function checkTokenizerPresence(tokenizerPath: string) {
  * @returns Promise that resolves when CWE list is loaded
  */
 async function downloadCWEXML() {
-  // const zipDownloadDir = (config.downloadPaths.cweXML === ".") ? parentDir + "/" + config.downloadPaths.cweXML : config.downloadPaths.cweXML;
   const zipDownloadDir = parentDir + "/resources";
-  // const zipPath = path.resolve(zipDownloadDir, config.subDir, 'cwec_latest.xml.zip');
   const zipPath = path.resolve(zipDownloadDir, "cwec_latest.xml.zip");
-  // const extractTarget = path.resolve(zipDownloadDir, config.subDir);
   const extractTarget = path.resolve(zipDownloadDir);
-
-  // Create subdirectory if specified and doesn't exist
-  // if (config.subDir && !fs.existsSync(extractTarget)) {
-  // 	fs.mkdirSync(path.join(zipDownloadDir, config.subDir), (err: any) => {
-  // 		if (err) {
-  // 			return console.error(err);
-  // 		}
-  // 		debugMessage(DebugTypes.info, "Directory created successfully at " + extractTarget);
-  // 	}
-  // 	);
-  // }
 
   var files = fs
     .readdirSync(extractTarget)
@@ -376,7 +363,6 @@ async function downloadCWEXML() {
       .readdirSync(extractTarget)
       .filter((file: string) => file.endsWith(".xml"))
       .filter((file: string) => file.includes("cwec"));
-    // config.cweXMLFile = path.resolve(zipDownloadDir, config.subDir, files[0]);
     cweXMLFile = path.resolve(zipDownloadDir, files[0]);
     return Promise.resolve();
   }
@@ -394,7 +380,6 @@ async function downloadCWEXML() {
         .readdirSync(extractTarget)
         .filter((file: string) => file.endsWith(".xml"))
         .filter((file: string) => file.includes("cwec"));
-      // config.cweXMLFile = path.resolve(zipDownloadDir, config.subDir, files[0]);
       cweXMLFile = path.resolve(zipDownloadDir, files[0]);
       return Promise.resolve();
     })
@@ -407,11 +392,9 @@ async function downloadCWEXML() {
     });
 }
 /**
- * Check if the model is downloaded and download if not
+ * Check if the models are downloaded and download if not
  */
 async function downloadModels() {
-  // const modelPath = (config.downloadPaths.lineModel === ".")? parentDir + "/" + config.downloadPaths.lineMode: config.downloadPaths.lineMode;
-
   const ModelDownloadstatusBarItem = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,
     100,
@@ -420,6 +403,7 @@ async function downloadModels() {
 
   let modelPath = parentDir + "/resources/models";
 
+  // Create models directory if it does not exist
   if (!fs.existsSync(path.join(modelPath))) {
     fs.mkdirSync(path.join(modelPath), { recursive: true }, (err: any) => {
       if (err) {
@@ -432,18 +416,15 @@ async function downloadModels() {
     });
   }
 
-  // BIN file of Binary Classifier LineVul Model
+  // Model paths
   const binLineModelPath = path.resolve(modelPath, "12heads_linevul_model.bin");
-  // const lineModelPath = path.resolve(modelPath, config.resSubDir,'line_model.onnx');
   const lineModelPath = path.resolve(modelPath, "line_model.onnx");
-  // const cweModelPath = path.resolve(modelPath,config.resSubDir ,'cwe_model.onnx');
   const cweModelPath = path.resolve(modelPath, "cwe_model.onnx");
   const descModelPath = path.resolve(
     modelPath,
     "NoEmptyRows_description_repair_train_t5.bin",
   );
 
-  // const localInferenceData = path.resolve(modelPath, config.resSubDir, 'local-inference-data.zip');
   const localInferenceData = path.resolve(
     modelPath,
     "local-inference-data.zip",
@@ -451,18 +432,18 @@ async function downloadModels() {
 
   var downloads = [];
 
-  // const extractTarget = path.resolve(modelPath, config.resSubDir);
   const extractTarget = path.resolve(modelPath);
 
+  // Show status bar to indicate models are downloading
   if (
     !fs.existsSync(binLineModelPath) ||
-    !fs.existsSync(lineModelPath) ||
     !fs.existsSync(cweModelPath) ||
     !fs.existsSync(descModelPath)
   ) {
     ModelDownloadstatusBarItem.show();
   }
 
+  // Download missing models
   if (!fs.existsSync(binLineModelPath)) {
     debugMessage(DebugTypes.info, "line_model not found, downloading...");
     downloads.push(
@@ -475,21 +456,6 @@ async function downloadModels() {
     debugMessage(
       DebugTypes.info,
       "binline_model found at " + binLineModelPath + ", skipping download...",
-    );
-  }
-
-  if (!fs.existsSync(lineModelPath)) {
-    debugMessage(DebugTypes.info, "line_model not found, downloading...");
-    downloads.push(
-      downloadEngine(
-        fs.createWriteStream(lineModelPath),
-        "https://object-store.rc.nectar.org.au/v1/AUTH_bec3bd546fd54995896239e9ff3d4c4f/AIBugHunterModels/models/line_model.onnx",
-      ),
-    );
-  } else {
-    debugMessage(
-      DebugTypes.info,
-      "line_model found at " + lineModelPath + ", skipping download...",
     );
   }
 
@@ -523,6 +489,7 @@ async function downloadModels() {
     );
   }
 
+  // Update status bar to indicate models downloaded or error
   await Promise.all(downloads)
     .then(() => {
       debugMessage(DebugTypes.info, "Completed model initialization");
@@ -546,5 +513,4 @@ async function downloadModels() {
       return Promise.reject(err);
     });
 }
-// This method is called when your extension is deactivated
 export function deactivate() {}
