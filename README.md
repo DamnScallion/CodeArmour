@@ -1,83 +1,103 @@
-# 🔥 Hello World Lint
+# 🎯 CodeArmour
 
-A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detection and Explanation
+CodeArmour is an AI-Driven application designed for vulnerability detection and explanation. This manual provides a comprehensive guide to setting up the development enviroment and running the CodeArmour extension. It inculdes steps for installing the necessary software, setting up a Python virtual enviroment, and compiling the project.
 
-[![Open in Visual Studio Code](https://classroom.github.com/assets/open-in-vscode-718a45dd9cf7e7f842a935f5ebbe5719a5e09af4491e668f4dbf3b35d5cca122.svg)](https://classroom.github.com/online_ide?assignment_repo_id=15177175&assignment_repo_type=AssignmentRepo)
 
 &nbsp;
 
-# 🚀 Quick Start
 
-### Environment Setup (Updated):
+# 🔍 Prerequisites
+Ensure that you have the following software installed on your system:
+- Node.js v22.3.0
+- Python 3.12.4
 
-1. Install Node.js (Skip this step if you already have it):
 
-   Ensure you have `Node.js v22.3.0` installed on your system. You can download and install it from VS Code official website(https://nodejs.org).
+&nbsp;
 
-   (* Rocommends) You can follow the instruction in this video (https://youtu.be/S8ovFOnB4Sg?si=z2t5tB7iquSPYsNn). The NVM is a better option for switching different node version. Would be a big help to avoid potenial npm install errors.
 
-2. Install Dependencies, run the command below under `capstone-project-9900h16bhelloworld` path, you will see a `node_modules` folder been created:
+# 👣 Step-by-Step Installation Guide
+1. Install `Node.js`
 
+   If Node.js is not already installed on your system, follow these steps:
+
+   1.1. Download and install `Node.js v22.3.0` from the [Node.js official website](https://nodejs.org).
+
+   1.2. It is recommanded to use `Node Version Manager` (NVM) to handle different Node.js versions and avoid potential npm install errors. Follow the instructions in the [NVM repository](https://github.com/nvm-sh/nvm).
+
+2. Install Project Dependencies
+
+   Navigate to the project directory `capstone-project-9900h16bhelloworld` and run the following command to install the required Node.js dependencies:
    ```
    npm install
    ```
+   This will create a `node_modules` folder in the project directory.
 
-3. Compile your code, run the command below under `capstone-project-9900h16bhelloworld` path, you will see a `dist` folder been created:
+3. Compile the Project
+
+   To compile the project, run the following command in the `capstone-project-9900h16bhelloworld` directory:
    ```
    npm run watch
    ```
 
-4. Install Python (* Skip this step if you already have this version of Python):
+4. Install Python
 
-   Ensure you have `Python 3.12.4` installed. You can download and install it from Python official website(https://www.python.org/).
+   If `Python 3.13.4` is not already installed on your system, download and install it from the [Python official website](https://www.python.org).
 
-5. Set Up a Virtual Environment for Python:
+5. Set Up a Python Virtual Environment
 
-   - Please deactivate any activated virtual eniroment like `conda`. Run following command to deactivate:
-     ```
-     conda deactivate
-     ```
-   - Ensure you are in `Python 3.12.4` enviroment. Run following command to check:
-     ```
-     python --version
-     ```
-   - Navigate to the `resources` Directory:
-     ```
-     cd resources
-     ```
-   - Create a virtual environment (MAKE SURE IT NAMES `.venv`) :
-     ```
-     python -m venv .venv
-     ```
-   - Activate the virtual environment:
-     ```
-     .\.venv\Scripts\activate.bat    # Windows
-     ```
-     ```
-     source .venv/bin/activate   # macOS/Linux
-     ```
-   - Run this command to install required packages:
-     ```
-     pip install -r requirements.txt
-     ```
+   5.1. Deactivate any activated virtual environments, such as `conda`, by running:
+   ```
+   conda deactivate
+   ```
+   5.2. Verify that you are using `Python 3.12.4` by running:
+   ```
+   python --version
+   ```
+   5.3. Navigate to the `resources` directory:
+   ```
+   cd resources
+   ```
+   5.4. Create a virtual enviroment named `.venv`:
+   ```
+   python -m venv .venv
+   ```
+   5.5. Activate the virtual environment:
+   ```
+   .venv\Scripts\activate.bat    # For Windows
+   ```
+   ```
+   source .venv/bin/activate     # For macOS/Linux
+   ```
+   5.6. Install the required Python packages by running:
+   ```
+   pip install -r requirements.txt
+   ```
 
-6. Run Your Extension:
+6. Run the Extension
 
-   - Press `F5` (Mac OS: `fn + F5`) to open a new VS Code window with your extension loaded.
-   - Take a look at your terminal `DEBUG CONSOLE`, all the process output should be shown within this tab.
-   - The models and cwe zip files will take a few minitues to be downloaded, so don't interrupt the process.
-   - The git submodules would be verified and updated automatically as well.
+   6.1. Press `F5` (or `fn + F5` for macOS) in VS Code to open a new window with the CodeArmour extension loaded.
 
-7. Once you finished above previous steps, our extension features should be shown on the new open window.
+   6.2. Check the `DEBUG CONSOLE` in the terminal for process output.
 
+   6.3. The models and CWE.zip files will be downloaded automatically, which might take a few minutes for the first time. Ensure the process is not interrupted.
+
+   6.4. The git submodules will also be verified and updated automatically.
+
+7. Verify Extenstion Features.
+
+   After completing the previous steps, the CodeArmour extension features should be visible in the newly opened VS Code window.
+
+
+By following these steps, you should be able to successfully install and run CodeArmour extension. If you encouter any issues, feel free to contact the development team for support 🛠️.
 
 
 &nbsp;
 
 
-# 👻 Git Sample Usage (DO THIS BEFORE EACH TIME YOU START WORKING):
+# 👻 Git Workflow for the Project 
+### (DO THIS BEFORE EACH TIME YOU START WORKING❗️):
 
-Before you start working make sure the branch you are working on is up to date with the remote master (DONT CODE ON YOUR LOCAL MAIN)
+Before you start working make sure the branch you are working on is up to date with the remote master (DONT CODE ON YOUR LOCAL MAIN ⚠️)
 
 Step 1: Update your local main branch
 
