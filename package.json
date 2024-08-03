@@ -1,6 +1,6 @@
 {
-  "name": "hello-world-lint",
-  "displayName": "hello-world-lint",
+  "name": "codearmour",
+  "displayName": "CodeArmour",
   "description": "A VS Code Extension enhances Code Security with AI-Driven Vulnerability Detection and Explanation",
   "version": "0.0.1",
   "engines": {
@@ -56,5 +56,6 @@
     "python-shell": "^5.0.0",
     "ws": "^8.17.1",
     "xml2js": "^0.6.2"
-  }
+  },
+  "readme": "README.md"
 }
