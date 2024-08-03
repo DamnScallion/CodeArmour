@@ -24,6 +24,7 @@ export class LocalInference implements Inference {
     // "local-inference",
   );
 
+  // Request for vulnerablity classification model
   public async line(list: Array<string>): Promise<any> {
     if (this.targetDiagnostic.ignore) {
       return Promise.resolve();
@@ -39,7 +40,6 @@ export class LocalInference implements Inference {
 
     debugMessage(DebugTypes.info, "Sending data to python script");
     let start = new Date().getTime();
-    console.log("List being sent:", list);
     shell.send(JSON.stringify(list));
 
     return new Promise((resolve, reject) => {
@@ -49,7 +49,6 @@ export class LocalInference implements Inference {
           DebugTypes.info,
           "Received response from python script in " + (end - start) + "ms",
         );
-        console.log("Data retrieved", message);
         this.targetDiagnostic.predictions.line = JSON.parse(message);
         resolve(JSON.parse(message));
       });
@@ -62,6 +61,7 @@ export class LocalInference implements Inference {
     });
   }
 
+  // Request for cwe assignment model
   public async cwe(list: Array<string>): Promise<any> {
     if (this.targetDiagnostic.ignore) {
       return Promise.resolve();
@@ -98,6 +98,7 @@ export class LocalInference implements Inference {
     });
   }
 
+  // Requst for description generation model
   public async desc(list: Array<string>): Promise<any> {
     if (this.targetDiagnostic.ignore) {
       return Promise.resolve();

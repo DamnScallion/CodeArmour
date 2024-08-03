@@ -16,7 +16,10 @@ export class VulnerabilitiesPanel {
   private readonly _extensionUri: vscode.Uri;
   private _disposables: vscode.Disposable[] = [];
   private readonly _panel: vscode.WebviewPanel;
-  private static _currentFile: VulnerableFileType = { name: "", vulnerabilities: [] }; // Default initialization
+  private static _currentFile: VulnerableFileType = {
+    name: "",
+    vulnerabilities: [],
+  }; // Default initialization
 
   // Shows panel if it exists, otherwise create one
   public static createOrShow(extensionUri: vscode.Uri) {
@@ -43,10 +46,13 @@ export class VulnerabilitiesPanel {
 
         // And restrict the webview to only loading content from our extension's `media` directory.
         localResourceRoots: [vscode.Uri.joinPath(extensionUri, "media")],
-      }
+      },
     );
 
-    VulnerabilitiesPanel.currentPanel = new VulnerabilitiesPanel(panel, extensionUri);
+    VulnerabilitiesPanel.currentPanel = new VulnerabilitiesPanel(
+      panel,
+      extensionUri,
+    );
   }
 
   private constructor(panel: vscode.WebviewPanel, extensionUri: vscode.Uri) {
@@ -81,16 +87,16 @@ export class VulnerabilitiesPanel {
 
     // Send the iconUri to the webview
     const iconUriClose = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, "media", "eye-close.svg")
+      vscode.Uri.joinPath(this._extensionUri, "media", "eye-close.svg"),
     );
     const iconUriOpen = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, "media", "eye.svg")
+      vscode.Uri.joinPath(this._extensionUri, "media", "eye.svg"),
     );
     const iconUriFound = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, "media", "close.svg")
+      vscode.Uri.joinPath(this._extensionUri, "media", "close.svg"),
     );
     const iconUriNotFound = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, "media", "check.svg")
+      vscode.Uri.joinPath(this._extensionUri, "media", "check.svg"),
     );
     webview.postMessage({
       command: "setIconUri",
@@ -115,7 +121,8 @@ export class VulnerabilitiesPanel {
               if (fileName) {
                 const ignoredFunctionNames =
                   currentVulDiagnostic.fileIgnoreFunctions[fileName] || [];
-                const functionIndex = ignoredFunctionNames.indexOf(functionName);
+                const functionIndex =
+                  ignoredFunctionNames.indexOf(functionName);
 
                 if (functionIndex === -1) {
                   // Add function name to ignoredFunctionNames if not already present
@@ -125,19 +132,22 @@ export class VulnerabilitiesPanel {
                   ignoredFunctionNames.splice(functionIndex, 1);
                 }
 
-                currentVulDiagnostic.fileIgnoreFunctions[fileName] = ignoredFunctionNames;
+                currentVulDiagnostic.fileIgnoreFunctions[fileName] =
+                  ignoredFunctionNames;
                 debugMessage(
                   DebugTypes.info,
-                  `Updated ignoredFunctionNames: ${ignoredFunctionNames}`
+                  `Updated ignoredFunctionNames: ${ignoredFunctionNames}`,
                 );
 
                 // Update the ignored state in the current file object
                 if (VulnerabilitiesPanel._currentFile) {
-                  VulnerabilitiesPanel._currentFile.vulnerabilities.forEach((vulnerability) => {
-                    if (vulnerability.functionName === functionName) {
-                      vulnerability.ignored = !vulnerability.ignored;
-                    }
-                  });
+                  VulnerabilitiesPanel._currentFile.vulnerabilities.forEach(
+                    (vulnerability) => {
+                      if (vulnerability.functionName === functionName) {
+                        vulnerability.ignored = !vulnerability.ignored;
+                      }
+                    },
+                  );
                 }
 
                 vscode.commands.executeCommand("extension.refreshDiagnostics");
@@ -147,16 +157,24 @@ export class VulnerabilitiesPanel {
         }
       },
       undefined,
-      this._disposables
+      this._disposables,
     );
 
     this._updateIcon();
   }
 
   private _getHtmlForWebview(webview: vscode.Webview) {
-    const scriptPathOnDisk = vscode.Uri.joinPath(this._extensionUri, "media", "main.js");
+    const scriptPathOnDisk = vscode.Uri.joinPath(
+      this._extensionUri,
+      "media",
+      "main.js",
+    );
     const scriptUri = webview.asWebviewUri(scriptPathOnDisk);
-    const stylesPathMainPath = vscode.Uri.joinPath(this._extensionUri, "media", "vscode.css");
+    const stylesPathMainPath = vscode.Uri.joinPath(
+      this._extensionUri,
+      "media",
+      "vscode.css",
+    );
     const stylesMainUri = webview.asWebviewUri(stylesPathMainPath);
 
     // Use a nonce to only allow specific scripts to be run
@@ -200,11 +218,11 @@ export class VulnerabilitiesPanel {
       return;
     }
 
-    // const hasVulnerabilities = VulnerabilitiesPanel._currentFile.vulnerabilities.length > 0;
-    const iconPath = vscode.Uri.joinPath(this._extensionUri, "media", "target.svg");
-    // const iconPath = hasVulnerabilities
-    //   ? vscode.Uri.joinPath(this._extensionUri, "media", "close.svg")
-    //   : vscode.Uri.joinPath(this._extensionUri, "media", "check.svg");
+    const iconPath = vscode.Uri.joinPath(
+      this._extensionUri,
+      "media",
+      "target.svg",
+    );
 
     // Update the webview panel title icon
     this._panel.iconPath = {

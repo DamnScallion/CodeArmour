@@ -110,8 +110,6 @@ def tokenize_all_functions(functions, tokenizer, block_size):
 def test_pred(model, tokenizer, test_dataset, functions, best_threshold=0.5):
     test_sampler = SequentialSampler(test_dataset)
     test_dataloader = DataLoader(test_dataset, sampler=test_sampler, batch_size=1, num_workers=0)
-    #print("GOT IN HERE!!!!")
-    #print(test_dataset)
     eval_loss = 0.0
     nb_eval_steps = 0
     model.eval()
@@ -119,24 +117,16 @@ def test_pred(model, tokenizer, test_dataset, functions, best_threshold=0.5):
     all_attentions = []  
     input_ids_list = []
     for batch in test_dataloader:
-        #print(batch[0].shape)
-        #inputs_ids = batch.to(torch.device('cpu'))
         (inputs_ids, labels) = [x.to(torch.device('cpu')) for x in batch]
         input_ids_list.append(inputs_ids)
-        #print('SHAPE', inputs_ids.shape)
-        #print('LABELS', type(label), label)
         with torch.no_grad():
             lm_loss, logit, attentions = model(input_ids=inputs_ids, labels=labels, output_attentions=True)
             eval_loss += lm_loss.mean().item()
             logits.append(logit.cpu().numpy())
-            #print(len(attentions))
             mean_attentions = []
             for i in range(len(attentions)):
-                #print(attentions[i].shape)
                 mean_att = attentions[i].mean(dim=1, keepdim=True)
-                #print(type(result), result.shape)
                 mean_attentions.append(mean_att)
-            #print(len(result_attentions))
             all_attentions.append(mean_attentions)
         nb_eval_steps += 1
 
@@ -165,18 +155,6 @@ def main(code: list, gpu: bool = False) -> dict:
         "batch_vul_pred_prob" stores a list of vulnerability prediction probabilities [0.89, 0.75, ...] corresponding to "batch_vul_pred"
         "batch_line_scores" stores line scores as a 2D list [[att_score_0, att_score_1, ..., att_score_n], ...]
     """
-    '''
-    provider = ["CPUExecutionProvider"]
-    # load tokenizer
-    tokenizer = RobertaTokenizer.from_pretrained(path + "/inference-common/tokenizer")
-    model_input = tokenizer(code, truncation=True, max_length=512, padding='max_length',
-                            return_tensors="pt").input_ids
-    # onnx runtime session
-    ort_session = onnxruntime.InferenceSession(path + "/models/line_model.onnx", providers=provider)
-    # compute ONNX Runtime output prediction
-    ort_inputs = {ort_session.get_inputs()[0].name: to_numpy(model_input)}
-    prob, attentions = ort_session.run(None, ort_inputs)
-    '''
 
     config = RobertaConfig.from_pretrained('microsoft/codebert-base')
     config.num_labels = 1
@@ -195,9 +173,6 @@ def main(code: list, gpu: bool = False) -> dict:
     test_dataset = TextDataset(tokenizer, code, block_size)
 
     model_input, prob, attentions = test_pred(model, tokenizer, test_dataset, code, best_threshold=0.5)
-   
-    # input_obj = tokenize_single_function(code[0], tokenizer, block_size, 0)
-    # out_tokens = input_obj.input_tokens
 
     # prepare token for attention line score mapping
     batch_tokens = []
@@ -348,7 +323,18 @@ def main_cwe(code: list, gpu: bool = False) -> dict:
             "cwe_type_prob": batch_cwe_type_pred_prob}
 
 
-def main_desc(functions):
+def main_desc(code: list) -> dict:
+    """Generate contextual description for vulnerabilities
+    Parameters
+    ----------
+    code : :obj:`list`
+        A list of String functions.
+    Returns
+    -------
+    :obj:`dict`
+        A dictionary with one key, "description",
+        "description" stores a list of generated contextual descriptions
+    """
     text = []
     model = AutoModelForSeq2SeqLM.from_pretrained('Salesforce/codet5-base-multi-sum')
     model.load_state_dict(torch.load(path + '/models/NoEmptyRows_description_repair_train_t5.bin', map_location=torch.device('cpu') ))
@@ -356,8 +342,8 @@ def main_desc(functions):
 
     model.to('cpu')
 
-    for function in functions:
-        inputs = tokenizer(function, return_tensors="pt", max_length=512, truncation=True)
+    for c in code:
+        inputs = tokenizer(c, return_tensors="pt", max_length=512, truncation=True)
         summary_ids = model.generate(inputs['input_ids'], max_length=350, min_length=50, num_beams=3, no_repeat_ngram_size=3, length_penalty=0.5, early_stopping=True)
         text.append(tokenizer.decode(summary_ids[0], skip_special_tokens=True))
     return {"description": text}
