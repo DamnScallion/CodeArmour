@@ -41,7 +41,7 @@ Ensure that you have the following software installed on your system:
 
 4. Install Python
 
-   If `Python 3.13.4` is not already installed on your system, download and install it from the [Python official website](https://www.python.org).
+   If `Python 3.12.4` is not already installed on your system, download and install it from the [Python official website](https://www.python.org).
 
 5. Set Up a Python Virtual Environment
 
